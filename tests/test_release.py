@@ -91,7 +91,7 @@ class ArtifactTests(unittest.TestCase):
         properties = dict(line.split('=', 1) for line in
                           (ROOT / 'gradle.properties').read_text(encoding='utf-8').splitlines()
                           if '=' in line and not line.startswith('#'))
-        self.assertEqual(properties['singulo_version_range'], '[0.19.0,)')
+        self.assertEqual(properties['singulo_version_range'], '[0.24.0,)')
 
     def test_rejects_accidental_singulo_upper_bound(self):
         self.write_jar(METADATA.replace('[0.19.0,)', '[0.19.0,0.20.0)'))
