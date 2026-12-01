@@ -1,5 +1,9 @@
 # Singulo Arsenal
 
+## 0.3.5 compatibility update
+
+Requires Singulo 0.24.0 or later. Install the matching Singulo build for your Minecraft version and loader. The sections below document older releases.
+
 ## 0.3.2 compatibility update
 
 Singulo 0.21.0 integration update. See [verification notes](docs/development/singulo-0.21-compatibility.md). Historical release notes below describe earlier verification.
