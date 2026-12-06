@@ -29,7 +29,7 @@ def prepare(root, jar_dir, release_type, loader='neoforge'):
     properties = dict(line.split('=', 1) for line in (root / 'gradle.properties').read_text(encoding='utf-8').splitlines()
                       if line and not line.startswith('#') and '=' in line)
     version = properties['mod_version']
-    if not re.fullmatch(r'\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?', version):
+    if not re.fullmatch(r'\d+\.\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.-]+)?', version):
         raise ValueError('mod_version must be a version such as 0.2.0')
     if (properties['mod_name'], properties['minecraft_version']) != ('Singulo-Arsenal', '1.20.1'):
         raise ValueError('This publisher supports Singulo Arsenal for Minecraft 1.20.1 / Forge or NeoForge only')
@@ -106,7 +106,7 @@ def upload(plan, project_id, token):
     # Always validate the target and API configuration before the only write request.
     version_ids = check_api(project_id, token, plan['loader'])
     metadata = {
-        'displayName': plan['artifact_name'],
+        'displayName': (plan['artifact_name'] + ' (Core Hotfix)') if plan['version'] == '0.3.4.1' else plan['artifact_name'],
         'releaseType': plan['release_type'],
         'changelogType': 'markdown',
         'changelog': Path(plan['changelog']).read_text(encoding='utf-8'),

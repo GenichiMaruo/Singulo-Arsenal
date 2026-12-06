@@ -43,7 +43,8 @@ jobs:
           VERIFIED_RUN: ${{ inputs.verified_run_id }}
           VERIFIED_HASH: ${{ inputs.verified_sha256 }}
         run: |
-          test "$GITHUB_REF" = refs/heads/1.20.1
+          test "$GITHUB_REF" = refs/heads/fix/arsenal-0341-leviathan
+          test "${{ inputs.loader }}" = forge
           [[ "$VERIFIED_RUN" =~ ^[0-9]{1,20}$ ]]
           [[ "$VERIFIED_HASH" =~ ^[a-fA-F0-9]{64}$ ]]
       - name: Verify successful source build
@@ -59,7 +60,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$VERIFIED_RUN" |
             jq -e --arg workflow "$workflow_id" --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
               (.workflow_id | tostring) == $workflow and .head_sha == $sha and
-              .head_repository.full_name == $repo and .head_branch == "1.20.1" and
+              .head_repository.full_name == $repo and .head_branch == "fix/arsenal-0341-leviathan" and
               .event == "push" and .status == "completed" and .conclusion == "success"
             ' >/dev/null
       - name: Reject a hash without a source build
