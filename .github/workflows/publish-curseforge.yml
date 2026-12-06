@@ -44,7 +44,7 @@ jobs:
           VERIFIED_HASH: ${{ inputs.verified_sha256 }}
         run: |
           test "$GITHUB_REF" = refs/heads/fix/arsenal-0341-leviathan
-          test "${{ inputs.loader }}" = forge
+          test "${{ inputs.loader }}" = neoforge
           [[ "$VERIFIED_RUN" =~ ^[0-9]{1,20}$ ]]
           [[ "$VERIFIED_HASH" =~ ^[a-fA-F0-9]{64}$ ]]
       - name: Verify successful source build
