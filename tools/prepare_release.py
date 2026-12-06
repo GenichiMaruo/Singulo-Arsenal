@@ -174,8 +174,9 @@ def main():
             ids = check_api(os.environ.get('CURSEFORGE_PROJECT_ID', ''), os.environ.get('CURSEFORGE_TOKEN', ''), args.loader)
             print('CurseForge version IDs: ' + ', '.join(f'{name}={value}' for name, value in zip(names, ids)))
         elif args.upload:
-            if os.environ.get('GITHUB_REF') != 'refs/heads/1.20.1':
-                raise ValueError('Uploads require the 1.20.1 release branch')
+            if (os.environ.get('GITHUB_REF') != 'refs/heads/fix/arsenal-0341-leviathan'
+                    or plan['version'] != '0.3.4.1' or plan['loader'] != 'forge'):
+                raise ValueError('Uploads require the dedicated 0.3.4.1 Forge hotfix branch')
             plan['file_url'] = upload(plan, os.environ.get('CURSEFORGE_PROJECT_ID', ''), os.environ.get('CURSEFORGE_TOKEN', ''))
     except (ValueError, KeyError, OSError, zipfile.BadZipFile) as error:
         print(f'Release validation failed: {error}', file=sys.stderr)
