@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: GenichiMaruo/Singulo
-          ref: a7dc062abd28394942236aa1aae1bfe3731ac7cf
+          ref: f7a2a5e00a3721cea5d101dea6292a25e40d06cf
           path: singulo-source
       - uses: actions/setup-java@v4
         with:
@@ -79,15 +79,18 @@ jobs:
             fi
           done
           exit 1
-      - name: Build the pinned Singulo 26.1.2 dependency
-        working-directory: singulo-source
-        run: bash gradlew --no-daemon --no-configuration-cache --max-workers=4 build
+      - name: Download and verify the published Singulo 0.26.0 JAR
+        run: |
+          mkdir -p build/integration
+          jar=build/integration/Singulo-0.26.0-26.1.2N.jar
+          curl --fail --location --silent --show-error --retry 3 --max-time 120 --proto '=https' --proto-redir '=https' https://edge.forgecdn.net/files/10161/143/Singulo-0.26.0-26.1.2N.jar --output "$jar"
+          echo "e58bcd05eb7a9bb2baa20d7b263598af712dd50e360d86d0e7777575fd10ac5e  $jar" | sha256sum --check --strict
       - name: Validate Singulo material IDs
         env:
           SINGULO_SOURCE: ${{ github.workspace }}/singulo-source
         run: python3 tools/check.py
       - name: Run armor GameTests with Singulo
-        run: ./gradlew --no-daemon --max-workers=4 runGameTestServer -PsinguloJar="$GITHUB_WORKSPACE/singulo-source/build/libs/Singulo-0.24.0-26.1.2N.jar"
+        run: ./gradlew --no-daemon --max-workers=4 runGameTestServer -PsinguloJar="$GITHUB_WORKSPACE/build/integration/Singulo-0.26.0-26.1.2N.jar"
       - name: Save integration logs
         if: always()
         uses: actions/upload-artifact@v4
