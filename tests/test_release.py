@@ -87,11 +87,11 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(plan['artifact_name'], self.jar.stem)
         self.assertEqual(plan['sha256'], hashlib.sha256(self.jar.read_bytes()).hexdigest())
 
-    def test_repository_requires_minimum_without_upper_bound(self):
+    def test_repository_limits_singulo_to_026_series(self):
         properties = dict(line.split('=', 1) for line in
                           (ROOT / 'gradle.properties').read_text(encoding='utf-8').splitlines()
                           if '=' in line and not line.startswith('#'))
-        self.assertEqual(properties['singulo_version_range'], '[0.24.0,)')
+        self.assertEqual(properties['singulo_version_range'], '[0.26.0,0.27.0)')
 
     def test_rejects_accidental_singulo_upper_bound(self):
         self.write_jar(METADATA.replace('[0.19.0,)', '[0.19.0,0.20.0)'))
