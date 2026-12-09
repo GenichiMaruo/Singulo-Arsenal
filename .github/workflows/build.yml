@@ -17,14 +17,18 @@ jobs:
         include:
           - loader: neoforge
             suffix: N
+            core_url: https://edge.forgecdn.net/files/10161/331/Singulo-0.26.0-1.20.1N.jar
+            core_sha256: f27aca87a189d1c784eb855eb1d7cb9f44c87035f8fca8ea501b7e1d7780fc32
           - loader: forge
             suffix: F
+            core_url: https://edge.forgecdn.net/files/10161/321/Singulo-0.26.0-1.20.1F.jar
+            core_sha256: 58fee346a4aa876325daac1534c7a70b012e215f8b86555632484a03f61e8fdd
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           repository: GenichiMaruo/Singulo
-          ref: ad6dc4c36986d6937067b8b0e8624fb4aad851a2
+          ref: 812c32ec20de0c6e7b94ca230c45ea9f03d40c8e
           path: singulo-source
       - uses: actions/setup-java@v4
         with:
@@ -47,13 +51,20 @@ jobs:
             fi
           done
           exit 1
-      - name: Build the pinned Singulo dependency
-        working-directory: singulo-source
-        run: bash gradlew --no-daemon --no-configuration-cache --max-workers=4 build -Ploader=${{ matrix.loader }}
+      - name: Download and verify the published Singulo 0.26.0 JAR
+        env:
+          CORE_URL: ${{ matrix.core_url }}
+          CORE_SHA256: ${{ matrix.core_sha256 }}
+          CORE_SUFFIX: ${{ matrix.suffix }}
+        run: |
+          mkdir -p build/integration
+          jar="build/integration/Singulo-0.26.0-1.20.1${CORE_SUFFIX}.jar"
+          curl --fail --location --silent --show-error --retry 3 --max-time 120 --proto '=https' --proto-redir '=https' "$CORE_URL" --output "$jar"
+          echo "$CORE_SHA256  $jar" | sha256sum --check --strict
       - name: Build and run all Arsenal GameTests
         env:
           SINGULO_SOURCE: ${{ github.workspace }}/singulo-source
-        run: ./gradlew --no-daemon --max-workers=4 build runGameTestServer -Ploader=${{ matrix.loader }} -PsinguloJar="$GITHUB_WORKSPACE/singulo-source/build/${{ matrix.loader }}/libs/Singulo-0.26.0-1.20.1${{ matrix.suffix }}.jar"
+        run: ./gradlew --no-daemon --max-workers=4 build runGameTestServer -Ploader=${{ matrix.loader }} -PsinguloJar="$GITHUB_WORKSPACE/build/integration/Singulo-0.26.0-1.20.1${{ matrix.suffix }}.jar"
       - name: Test release validation
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Validate release JAR and changelog
