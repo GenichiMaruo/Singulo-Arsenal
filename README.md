@@ -1,5 +1,9 @@
 # Singulo Arsenal
 
+## 0.3.6 compatibility update
+
+Minecraft 1.21.1 / NeoForge: use Arsenal 0.3.6 with the matching [Singulo 0.26.0](https://www.curseforge.com/minecraft/mc-mods/singulo/files/10158239) build. This release accepts the Singulo 0.26.x series; 0.26.0 is the tested version. Use older Arsenal releases with older Singulo versions.
+
 ## 0.3.5 compatibility update
 
 Requires Singulo 0.24.0 or later. Install the matching Singulo build for your Minecraft version and loader. The sections below document older releases.
