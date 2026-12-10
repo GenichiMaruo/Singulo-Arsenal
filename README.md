@@ -4,6 +4,8 @@
 
 Minecraft 1.21.1 / NeoForge: use Arsenal 0.4.0 with the matching [Singulo 0.26.0](https://www.curseforge.com/minecraft/mc-mods/singulo/files/10158239) build. This release accepts the Singulo 0.26.x series; 0.26.0 is the tested version.
 
+Adds a hidden weapon. It stays out of the creative tab and JEI until you find what it is built from; picking that up unlocks its recipe.
+
 ## 0.3.6 compatibility update
 
 Minecraft 1.21.1 / NeoForge: use Arsenal 0.3.6 with the matching [Singulo 0.26.0](https://www.curseforge.com/minecraft/mc-mods/singulo/files/10158239) build. This release accepts the Singulo 0.26.x series; 0.26.0 is the tested version. Use older Arsenal releases with older Singulo versions.

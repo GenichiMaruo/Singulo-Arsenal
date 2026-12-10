@@ -18,7 +18,7 @@ SINGULO_SOURCE=/absolute/path/to/Singulo python3 tools/check.py
 
 ## GameTest
 
-本体 JAR と同時に読み込んだ実サーバーで、装備の能力を実際に動かして確かめます。現在は必須テスト 65 件です。
+本体 JAR と同時に読み込んだ実サーバーで、装備の能力を実際に動かして確かめます。現在は必須テスト 68 件です。
 
 ```sh
 ./gradlew runGameTestServer -PsinguloJar=/absolute/path/Singulo-0.19.0-1.21.1N.jar

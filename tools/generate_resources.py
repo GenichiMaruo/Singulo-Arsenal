@@ -13,14 +13,14 @@ ROOT = Path(__file__).resolve().parents[1] / 'src/main/resources'
 MOD = 'singulo_arsenal'
 SETS = ['meissner', 'degeneracy', 'collapsar']
 PARTS = ['helmet', 'chestplate', 'leggings', 'boots']
-WEAPONS = ['quench_saber', 'casimir_blade', 'tidal_reaver', 'jet_cannon']
+WEAPONS = ['quench_saber', 'casimir_blade', 'tidal_reaver', 'jet_cannon', 'assembly_railgun']
 TOOLS = ['squid_pick', 'degeneracy_breaker', 'shear_saw', 'accretion_drill']
 MATERIALS = ['flux_weave', 'pressure_lattice', 'collapsar_lamina', 'jet_collimator', 'tidal_edge']
 MODULES = ['bit_drone_module', 'capacitor_module', 'plating_module', 'thruster_module', 'coolant_module', 'amplifier_module', 'metric_drive_module', 'meltdown_module', 'overclock_module', 'smelter_module', 'induction_module', 'collector_module']
 # Plain nihonium gear: vanilla tools and armor on the vanilla armor layer, no abilities and no FE.
 NIHONIUM_TOOLS = ['nihonium_sword', 'nihonium_pickaxe', 'nihonium_axe', 'nihonium_shovel']
 NIHONIUM_ARMOR = [f'nihonium_{part}' for part in PARTS]
-DAMAGE = ['quench', 'collapse', 'jet', 'shear', 'horizon', 'bit']
+DAMAGE = ['quench', 'collapse', 'jet', 'shear', 'horizon', 'bit', 'rail']
 MATERIAL_SIZE = 32
 FINE_SIZE = 64
 
@@ -66,7 +66,7 @@ def shaped(name, pattern, key, unlock, *, recipe_name=None):
     unlock_advancement(recipe_name, unlock)
 
 
-def machine(name, station, stage, time, energy, ingredients, unlock, fluids=(), count=1):
+def machine(name, station, stage, time, energy, ingredients, unlock, fluids=(), count=1, byproduct=None):
     """A Singulo machine recipe. The base mod reads these by station id, so they appear in its machines and JEI pages."""
     data = {
         'type': 'singulo:machine', 'station': station, 'stage': stage, 'time': time, 'energy': energy,
@@ -75,6 +75,8 @@ def machine(name, station, stage, time, energy, ingredients, unlock, fluids=(), 
     if fluids:
         data['fluid_ingredients'] = [{'fluid': fluid, 'amount': amount} for fluid, amount in fluids]
     data['result'] = {'id': own(name), 'count': count}
+    if byproduct:
+        data['byproduct'] = {'id': byproduct, 'count': 1}
     write(f'data/{MOD}/recipe/{name}.json', data)
     unlock_advancement(name, unlock)
 
@@ -182,6 +184,12 @@ machine('meltdown_module', ASSEMBLER, 5, 400, 200_000, [(s('jet_condensate'), 4)
 machine('overclock_module', ASSEMBLER, 3, 200, 400, [(s('precision_actuator'), 2), (s('quantum_computing_module'), 1), (s('superconducting_coil'), 2)], s('precision_actuator'))
 machine('smelter_module', ASSEMBLER, 3, 200, 400, [(s('heat_exchange_core'), 2), (s('white_ceramic_composite'), 2), (s('steel_plate'), 2), (s('superconducting_wire'), 1)], s('heat_exchange_core'))
 machine('induction_module', ASSEMBLER, 3, 200, 400, [(s('superconducting_coil'), 4), (s('superconducting_wire'), 2), (s('ceramic_substrate'), 1), (s('nihonium_plate'), 1)], s('superconducting_coil'))
+# The gunner android's own railgun, built to her design. The assembler cannot leave an input untouched, so the design memory is
+# handed back as the byproduct. It is also the unlock: JEI shows neither gun nor recipe until it has been held.
+machine('assembly_railgun', ASSEMBLER, 5, 600, 200_000,
+        [(s('android_memory_gunner'), 1), (s('superconducting_coil'), 6), (s('precision_actuator'), 4),
+         (s('quantum_computing_module'), 2), (s('overclock_chip'), 2), (own('flux_weave'), 4)],
+        s('android_memory_gunner'), byproduct=s('android_memory_gunner'))
 machine('collector_module', ASSEMBLER, 3, 200, 400, [(s('superconducting_coil'), 3), (s('entangled_element'), 1), (s('steel_plate'), 2)], s('entangled_element'))
 # Nihonium gear uses the vanilla patterns, so it reads as the next metal after diamond.
 NIHONIUM = {'N': s('nihonium_ingot'), 'S': 'minecraft:stick'}
@@ -204,7 +212,7 @@ write(f'assets/{MOD}/models/block/module_integrator.json', {'textures': {'partic
 
 for name in DAMAGE:
     write(f'data/{MOD}/damage_type/{name}.json', {'message_id': f'{MOD}.{name}', 'scaling': 'never', 'exhaustion': 0.1, 'effects': 'hurt'})
-write('data/minecraft/tags/damage_type/bypasses_cooldown.json', {'replace': False, 'values': [own('jet'), own('shear'), own('bit')]})
+write('data/minecraft/tags/damage_type/bypasses_cooldown.json', {'replace': False, 'values': [own('jet'), own('shear'), own('bit'), own('rail')]})
 for tag, part in [('head_armor', 'helmet'), ('chest_armor', 'chestplate'), ('leg_armor', 'leggings'), ('foot_armor', 'boots')]:
     write(f'data/minecraft/tags/item/{tag}.json', {'replace': False, 'values': [own(f'{t}_{part}') for t in SETS] + [own(f'nihonium_{part}')]})
 write('data/minecraft/tags/item/swords.json', {'replace': False, 'values': [own(w) for w in WEAPONS[:3]] + [own('nihonium_sword')]})
@@ -259,6 +267,8 @@ GUI_FIT = {
     'casimir_blade': (-0.72, -0.91, 0.808),
     'tidal_reaver': (-1.10, -0.90, 0.667),
     'jet_cannon': (-2.34, -2.16, 0.526),
+    # Centred by the renderer; only the scale is set here.
+    'assembly_railgun': (0, 0, 0.95),
     'meissner_helmet': (-0.00, -1.01, 0.880),
     'meissner_chestplate': (-0.00, 0.89, 0.754),
     'meissner_leggings': (-0.00, -1.18, 1.225),
@@ -285,6 +295,7 @@ FIXED_FIT = {
     'casimir_blade': (-0.989949, -0.989949),
     'tidal_reaver': (-1.484924, -0.928077),
     'jet_cannon': (-3.71875, 0.674877),
+    'assembly_railgun': (0, 0),
     'squid_pick': (-1.423052, -1.423052),
     'degeneracy_breaker': (-1.732411, -1.732412),
     'shear_saw': (-1.175565, -1.175565),
@@ -316,7 +327,11 @@ def tool_display(first, third):
             'thirdperson_lefthand': {**SWORD_DISPLAY['thirdperson_lefthand'], 'scale': [third] * 3}}
 
 
-DISPLAYS = {'jet_cannon': CANNON_DISPLAY, 'tidal_reaver': REAVER_DISPLAY,
+# The railgun is half the cannon's length: drawn larger in first person, held out to the side of the view.
+RAIL_DISPLAY = {**CANNON_DISPLAY,
+                'firstperson_righthand': {'rotation': [-90, 0, 0], 'translation': [3.6, -3.6, -1.0], 'scale': [2.25, 2.25, 2.25]},
+                'firstperson_lefthand': {'rotation': [-90, 0, 0], 'translation': [3.6, -3.6, -1.0], 'scale': [2.25, 2.25, 2.25]}}
+DISPLAYS = {'jet_cannon': CANNON_DISPLAY, 'assembly_railgun': RAIL_DISPLAY, 'tidal_reaver': REAVER_DISPLAY,
             'squid_pick': tool_display(0.48, 0.62), 'degeneracy_breaker': tool_display(0.4, 0.55),
             'shear_saw': tool_display(0.46, 0.62), 'accretion_drill': tool_display(0.46, 0.62)}
 for name in WEAPONS + TOOLS:
@@ -398,6 +413,9 @@ weapon_text = {
     'jet_cannon': ('降着ジェット砲', 'Accretion Jet Cannon', '左クリックでジェットを発射', 'Left click fires the jet',
                   ['チャージ1.4秒の後に発射し2秒照射。前方80ブロックを貫通、56 DPS（防具の6割を無視）。', '4発ごとにリロード（8秒）。1発 1M FE。', '右クリック：地形保護／地形破壊。破壊モードは発射の瞬間に20ブロック貫く。'],
                   ['Charges 1.4s, then burns 2s, piercing 80 blocks. 56 DPS, ignoring 60% of armor.', 'Reloads every 4 shots (8s). 1M FE per shot.', 'Right click: terrain protection or destruction. Destruction drills 20 blocks at the moment of firing.']),
+    'assembly_railgun': ('組み立て式レールガン', 'Assembly Railgun', '左クリックで溜めて貫通射撃', 'Left click: charged piercing shot',
+                         ['持つと背中の部品が飛んできて、手元で組み上がる（0.8秒）。', '左クリックで1.3秒溜めて発射。前方32ブロックの敵をまとめて貫き20ダメージ。壁で止まる。', '1発 100k FE、再使用5秒。持ち物に入れると背中に畳んで背負う。'],
+                         ['Hold it and the parts fly off your back to lock together in your hands (0.8s).', 'Left click charges for 1.3s, then fires: 20 damage to everything in a 32-block line. Walls stop it.', '100k FE per shot, 5s cooldown. Carried, it rides folded on your back.']),
 }
 for name, (j, e, sj, se, tj, te) in weapon_text.items():
     ja[f'item.{MOD}.{name}'], en[f'item.{MOD}.{name}'] = j, e
@@ -505,6 +523,7 @@ common = {
     'death.attack.singulo_arsenal.jet': ('%1$s は %2$s の相対論的ジェットに焼かれた', '%1$s was burned by %2$s\'s relativistic jet'),
     'death.attack.singulo_arsenal.shear': ('%1$s は %2$s の潮汐力で引き裂かれた', '%1$s was torn apart by %2$s\'s tidal force'),
     'death.attack.singulo_arsenal.horizon': ('%1$s は %2$s の事象の地平面に触れた', '%1$s touched %2$s\'s event horizon'),
+    'death.attack.singulo_arsenal.rail': ('%1$s は %2$s のレールガンに撃ち抜かれた', '%1$s was shot through by %2$s\'s railgun'),
 }
 for key, (j, e) in common.items():
     ja[key], en[key] = j, e

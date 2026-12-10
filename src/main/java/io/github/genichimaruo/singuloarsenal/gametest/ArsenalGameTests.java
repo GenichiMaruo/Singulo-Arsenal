@@ -11,6 +11,7 @@ import io.github.genichimaruo.singuloarsenal.module.IntegratorBlockEntity;
 import io.github.genichimaruo.singuloarsenal.module.ModuleContent;
 import io.github.genichimaruo.singuloarsenal.module.ModuleType;
 import io.github.genichimaruo.singuloarsenal.module.Modules;
+import io.github.genichimaruo.singuloarsenal.weapon.AssemblyRailgunItem;
 import io.github.genichimaruo.singuloarsenal.weapon.JetCannonItem;
 import io.github.genichimaruo.singuloarsenal.weapon.TidalReaverItem;
 import io.github.genichimaruo.singuloarsenal.weapon.Weapons;
@@ -1202,9 +1203,79 @@ public final class ArsenalGameTests {
                     "recipe result does not match registered item: " + id);
             found++;
         }
-        h.assertTrue(found == 47, "unexpected item count " + found);
+        h.assertTrue(found == 48, "unexpected item count " + found);
         var lamina = recipes.byKey(SinguloArsenal.id("collapsar_lamina")).orElseThrow().value();
         h.assertTrue(BuiltInRegistries.RECIPE_SERIALIZER.getKey(lamina.getSerializer()).toString().equals("singulo:machine"), "lamina must be a Singulo machine recipe");
         h.succeed();
+    }
+
+    // ---- Assembly railgun ----------------------------------------------------------------------------------------
+
+    @GameTest(template = ARENA)
+    public static void railgunChargesOnlyOnceAssembledThenFires(GameTestHelper h) {
+        ServerPlayer p = player(h, 2.5, 2.5);
+        ItemStack gun = hold(p, new ItemStack(ArsenalItems.ASSEMBLY_RAILGUN.get()));
+        h.onEachTick(() -> gun.inventoryTick(h.getLevel(), p, p.getInventory().selected, true));
+        gun.inventoryTick(h.getLevel(), p, p.getInventory().selected, true);
+        h.assertTrue(!AssemblyRailgunItem.assembled(p, h.getLevel().getGameTime()), "the parts are still flying");
+        h.assertTrue(!AssemblyRailgunItem.tryCharge(p), "charged before assembly");
+        h.runAfterDelay(Rules.RAIL_ASSEMBLE + 1, () -> {
+            h.assertTrue(AssemblyRailgunItem.tryCharge(p), "an assembled gun must charge on a click");
+            h.assertTrue(AssemblyRailgunItem.chargeTicks(gun, h.getLevel().getGameTime(), 0) >= 0, "the charge must be on the stack for every client");
+            h.assertTrue(!AssemblyRailgunItem.tryCharge(p), "a second click must not restart the charge");
+            h.assertTrue(Fe.stored(gun) == Rules.RAIL_CAPACITY, "nothing is paid before the shot goes off");
+        });
+        h.runAfterDelay(Rules.RAIL_ASSEMBLE + 1 + Rules.RAIL_CHARGE + 2, () -> {
+            h.assertTrue(Fe.stored(gun) == Rules.RAIL_CAPACITY - Rules.RAIL_SHOT_FE, "the shot must go off at the end of the charge");
+            h.assertTrue(AssemblyRailgunItem.chargeTicks(gun, h.getLevel().getGameTime(), 0) < 0, "the charge must be over");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA)
+    public static void railgunPiercesALineAndStopsAtWalls(GameTestHelper h) {
+        ServerPlayer p = player(h, 2.5, 1.5);
+        ItemStack gun = hold(p, new ItemStack(ArsenalItems.ASSEMBLY_RAILGUN.get()));
+        p.setYRot(0);
+        p.setXRot(0);
+        Zombie first = target(h, 2.5, 3.0);
+        Zombie second = target(h, 2.5, 4.2);
+        Zombie rear = target(h, 2.5, 0.4);
+        h.assertTrue(AssemblyRailgunItem.fire(gun, p, h.getLevel()) == 2, "the shot must pierce both targets in line");
+        near(h, 100 - first.getHealth(), Rules.RAIL_DAMAGE, "first target");
+        near(h, 100 - second.getHealth(), Rules.RAIL_DAMAGE, "second target");
+        h.assertTrue(rear.getHealth() == 100 && p.getHealth() == p.getMaxHealth(), "nothing behind the muzzle may be hurt");
+        h.assertTrue(Fe.stored(gun) == Rules.RAIL_CAPACITY - Rules.RAIL_SHOT_FE, "one shot's energy");
+        h.assertTrue(p.getCooldowns().isOnCooldown(gun.getItem()), "the gun must cool down after a shot");
+        h.setBlock(2, 2, 2, Blocks.IRON_BLOCK);
+        h.setBlock(2, 3, 2, Blocks.IRON_BLOCK);
+        float before = second.getHealth();
+        AssemblyRailgunItem.fire(gun, p, h.getLevel());
+        h.assertTrue(second.getHealth() == before, "the shot passed through a wall");
+        h.succeed();
+    }
+
+    /** Read through Singulo's MachineRecipe by reflection, with no production dependency on its classes. */
+    @GameTest(template = ARENA)
+    public static void railgunRecipeHandsTheMemoryBack(GameTestHelper h) {
+        var recipe = h.getLevel().getRecipeManager().byKey(SinguloArsenal.id("assembly_railgun")).orElseThrow().value();
+        try {
+            var type = recipe.getClass();
+            h.assertTrue("precision_assembler".equals(type.getMethod("station").invoke(recipe)), "the railgun is built in the precision assembler");
+            ItemStack byproduct = (ItemStack) type.getMethod("byproduct").invoke(recipe);
+            h.assertTrue(ItemStack.isSameItem(byproduct, item("android_memory_gunner")) && byproduct.getCount() == 1,
+                    "the design memory must come back out as the byproduct");
+            h.assertTrue((boolean) type.getMethod("fitsAssemblyBoard").invoke(recipe), "the inputs must fit the assembler's board");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        h.assertTrue(recipe.getResultItem(h.getLevel().registryAccess()).is(ArsenalItems.ASSEMBLY_RAILGUN.get()), "wrong result");
+        h.succeed();
+    }
+
+    private static ItemStack item(String singulo) {
+        var item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("singulo", singulo));
+        if (item == net.minecraft.world.item.Items.AIR) throw new net.minecraft.gametest.framework.GameTestAssertException("Singulo item missing: " + singulo);
+        return new ItemStack(item);
     }
 }

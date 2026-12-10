@@ -53,6 +53,9 @@ public final class ArsenalItems {
     public static final DeferredItem<CasimirBladeItem> CASIMIR_BLADE = ITEMS.register("casimir_blade", CasimirBladeItem::new);
     public static final DeferredItem<TidalReaverItem> TIDAL_REAVER = ITEMS.register("tidal_reaver", TidalReaverItem::new);
     public static final DeferredItem<JetCannonItem> JET_CANNON = ITEMS.register("jet_cannon", JetCannonItem::new);
+    /** Hidden like the design memory it is built from: not in the creative tab, and JEI shows it only to players who found one. */
+    public static final DeferredItem<io.github.genichimaruo.singuloarsenal.weapon.AssemblyRailgunItem> ASSEMBLY_RAILGUN =
+            ITEMS.register("assembly_railgun", io.github.genichimaruo.singuloarsenal.weapon.AssemblyRailgunItem::new);
 
     public static final DeferredItem<SquidPickItem> SQUID_PICK = ITEMS.register("squid_pick", SquidPickItem::new);
     public static final DeferredItem<DegeneracyBreakerItem> DEGENERACY_BREAKER = ITEMS.register("degeneracy_breaker", DegeneracyBreakerItem::new);

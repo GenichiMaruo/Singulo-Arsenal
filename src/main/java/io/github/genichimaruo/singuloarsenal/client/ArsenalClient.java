@@ -64,6 +64,7 @@ public final class ArsenalClient {
         bus.addListener(ArsenalClient::machineRenderers);
         bus.addListener(ArsenalClient::screens);
         FxClient.register();
+        RailgunClient.register();
         Tips.detail = net.minecraft.client.gui.screens.Screen::hasShiftDown;
         NeoForge.EVENT_BUS.addListener(ArsenalClient::tick);
         NeoForge.EVENT_BUS.addListener(ArsenalClient::hud);
@@ -88,6 +89,8 @@ public final class ArsenalClient {
                     boolean reloading = Weapons.reloadProgress(stack, entity.level().getGameTime(), 0) >= 0;
                     return reloading ? CannonReloadPose.pose() : HumanoidModel.ArmPose.CROSSBOW_HOLD;
                 }
+                // Shouldered and aimed along the view, both hands on it.
+                if (stack.getItem() instanceof io.github.genichimaruo.singuloarsenal.weapon.AssemblyRailgunItem) return HumanoidModel.ArmPose.CROSSBOW_HOLD;
                 if (stack.getItem() instanceof TidalReaverItem && TidalReaverItem.focusProgress(stack, entity.level().getGameTime(), 0) >= 0) return HumanoidModel.ArmPose.THROW_SPEAR;
                 if (entity.isUsingItem() && stack.getItem() instanceof CasimirBladeItem) return HumanoidModel.ArmPose.BLOCK;
                 return null;
@@ -108,7 +111,10 @@ public final class ArsenalClient {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void layers(EntityRenderersEvent.AddLayers event) {
         for (var skin : event.getSkins()) {
-            if (event.getSkin(skin) instanceof PlayerRenderer renderer) renderer.addLayer(new SuitLayer<>(renderer));
+            if (event.getSkin(skin) instanceof PlayerRenderer renderer) {
+                renderer.addLayer(new SuitLayer<>(renderer));
+                renderer.addLayer(new RailgunLayer<>(renderer));
+            }
         }
         if (event.getRenderer(EntityType.ARMOR_STAND) instanceof ArmorStandRenderer renderer) renderer.addLayer(new SuitLayer(renderer));
     }
@@ -125,9 +131,14 @@ public final class ArsenalClient {
         return mc.player != null && mc.player.getMainHandItem().getItem() instanceof JetCannonItem;
     }
 
-    /** With the cannon in hand, left click is the trigger: it neither swings, breaks blocks nor hits at arm's length. */
+    private static boolean holdingRailgun(Minecraft mc) {
+        return mc.player != null && mc.player.getMainHandItem().getItem() instanceof io.github.genichimaruo.singuloarsenal.weapon.AssemblyRailgunItem;
+    }
+
+    /** With a gun in hand, left click is the trigger: it neither swings, breaks blocks nor hits at arm's length. */
     private static void trigger(InputEvent.InteractionKeyMappingTriggered event) {
-        if (!event.isAttack() || !holdingCannon(Minecraft.getInstance())) return;
+        var mc = Minecraft.getInstance();
+        if (!event.isAttack() || !(holdingCannon(mc) || holdingRailgun(mc))) return;
         event.setCanceled(true);
         event.setSwingHand(false);
         // Vanilla repeats this event every tick while the button is held on a block.
@@ -146,8 +157,9 @@ public final class ArsenalClient {
         triggerPulled = false;
         triggerHeld = down;
         if (triggerWait > 0) triggerWait--;
-        if (wanted && triggerWait == 0 && mc.screen == null && holdingCannon(mc) && mc.level != null && mc.getConnection() != null
-                && JetCannonItem.ready(mc.player.getMainHandItem(), mc.level.getGameTime())) {
+        boolean ready = mc.level != null && (holdingCannon(mc) && JetCannonItem.ready(mc.player.getMainHandItem(), mc.level.getGameTime())
+                || holdingRailgun(mc) && io.github.genichimaruo.singuloarsenal.weapon.AssemblyRailgunItem.ready(mc.player, mc.player.getMainHandItem(), mc.level.getGameTime()));
+        if (wanted && triggerWait == 0 && mc.screen == null && ready && mc.getConnection() != null) {
             PacketDistributor.sendToServer(FirePayload.INSTANCE);
             // Long enough for the server's answer to reach this client, so one click is one packet.
             triggerWait = 4;

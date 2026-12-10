@@ -102,6 +102,10 @@ final class FxClient {
             }
             return;
         }
+        if (fx.kind() == FxPayload.RAIL) {
+            RailgunClient.fired(fx);
+            return;
+        }
         if (ACTIVE.size() >= 64) ACTIVE.removeFirst();
         ACTIVE.add(new Fx(fx, now));
     }
