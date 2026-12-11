@@ -70,6 +70,9 @@ public final class RailgunClient {
 
     static void register() {
         CarryPayload.setClientHandler(carry -> {
+            // StartTracking can arrive after the level is set, before the first client tick.
+            syncScene(Minecraft.getInstance().level);
+            if (scene == null) return;
             if (carry.carrying()) CARRYING.put(carry.entity(), true);
             else CARRYING.remove(carry.entity());
         });
@@ -101,17 +104,20 @@ public final class RailgunClient {
         return CARRYING.getOrDefault(player.getId(), false);
     }
 
+    private static void syncScene(ClientLevel level) {
+        if (scene == level) return;
+        TRACKS.clear();
+        CARRYING.clear();
+        SHOTS.clear();
+        MUZZLES.clear();
+        AIM.clear();
+        SHOT_FROM.clear();
+        scene = level;
+    }
+
     private static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
-        if (scene != mc.level) {
-            TRACKS.clear();
-            CARRYING.clear();
-            SHOTS.clear();
-            MUZZLES.clear();
-            AIM.clear();
-            SHOT_FROM.clear();
-            scene = mc.level;
-        }
+        syncScene(mc.level);
         if (mc.level == null) return;
         long now = mc.level.getGameTime();
         for (Player player : mc.level.players()) {
