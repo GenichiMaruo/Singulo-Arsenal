@@ -1428,7 +1428,7 @@ public final class ArsenalGameTests {
     }
 
     private static ItemStack item(String singulo) {
-        var item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("singulo", singulo));
+        var item = BuiltInRegistries.ITEM.get(new ResourceLocation("singulo", singulo));
         if (item == net.minecraft.world.item.Items.AIR) throw new net.minecraft.gametest.framework.GameTestAssertException("Singulo item missing: " + singulo);
         return new ItemStack(item);
     }
