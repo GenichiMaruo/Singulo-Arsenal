@@ -18,7 +18,12 @@ public record FirePayload() implements CustomPacketPayload {
 
     public static void handle(FirePayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer player) JetCannonItem.tryFire(player);
+            if (!(context.player() instanceof ServerPlayer player)) return;
+            if (player.getMainHandItem().getItem() instanceof io.github.genichimaruo.singuloarsenal.weapon.AssemblyRailgunItem) {
+                io.github.genichimaruo.singuloarsenal.weapon.AssemblyRailgunItem.tryCharge(player);
+            } else {
+                JetCannonItem.tryFire(player);
+            }
         });
     }
 }

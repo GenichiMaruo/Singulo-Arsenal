@@ -35,7 +35,8 @@ In creative mode, the mod's own tab has every piece fully charged.
 
 - All gear runs on standard FE. Hold the item, **sneak and right-click the output face of a power source**, and it charges by an eighth of its capacity at a time.
 - FE cannot be taken back out of gear. It never works as a battery for machines.
-- Weapons and tools show their charge as the item bar; worn armor shows it on the HUD and in the tooltip.
+- Weapons and tools show their charge as the item bar; worn armor shows it in the tooltip.
+- **Visor**: put on any of the three sets' helmets and the view is projected onto the inside of the helmet as its visor boots. It shows your heading, the suit's and each piece's charge, the set's state, the held gear's charge and mode, the railgun's charge and the cannon's magazine, and marks what you are aiming at with [ ] and its name, health and distance. Taking the helmet off hides it.
 - **Accretion**: worn Collapsar armor, and a Tidal Reaver, Accretion Jet Cannon or Accretion Drill in your main hand, turn mass pellets from your inventory into 500,000 FE each, one pellet per item per second, and only when the whole pellet fits.
 - **Pellet Canister** (0.2.0): carries up to 4,096 mass pellets. Accretion draws on the canister first, so loose pellets stay free for crafting.
   - Right-click to store every pellet you carry; sneak and right-click to take one stack out.
@@ -47,7 +48,7 @@ In creative mode, the mod's own tab has every piece fully charged.
 
 Superconductors expel magnetic fields and pin flux lines.
 
-- **Observer**: shows nearby hostile mobs through walls.
+- **Observer**: marks nearby hostile mobs with [ ] on the visor, through walls, and points toward those out of view.
 - **Carapace**: deflects incoming arrows and other projectiles.
 - **Greaves**: share energy evenly across the worn pieces, and you walk a little faster.
 - **Levitators**: sneak in mid-air to sink slowly on pinned flux, with no fall damage.
@@ -65,7 +66,7 @@ Degeneracy pressure will not compress, until the limit is passed and it collapse
 
 The top tier, with a contained black hole on its back.
 
-- **Nuclear-pasta lining**: hits move it through the gnocchi phase (fast), spaghetti phase (longer reach) and lasagna phase (tough but slow). The HUD and the pattern on the chest show the current phase.
+- **Nuclear-pasta lining**: hits move it through the gnocchi phase (fast), spaghetti phase (longer reach) and lasagna phase (tough but slow). The visor and the pattern on the chest show the current phase.
 - **Energy shield**: with the full set, damage is paid for in FE instead of health, at a steep price.
 - **Event horizon**: a killing blow is stopped once, with a short invulnerability and a strike against everything around you. It recharges over ten minutes.
 - **Jet burst (V, needs the Jet Boots)**: launches you where you are looking and burns what is behind you. It also sheds built-up load.

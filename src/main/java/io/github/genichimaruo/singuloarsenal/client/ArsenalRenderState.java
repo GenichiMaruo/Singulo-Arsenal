@@ -16,6 +16,9 @@ import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEve
 final class ArsenalRenderState {
     record Data(float time, float reload, boolean pinned, float stretch) {}
     static final ContextKey<Data> DATA = new ContextKey<>(Identifier.fromNamespaceAndPath("singulo_arsenal", "equipment"));
+    static final ContextKey<Boolean> WORLD = new ContextKey<>(Identifier.fromNamespaceAndPath("singulo_arsenal", "world_entity"));
+    static final ContextKey<RailgunClient.Snapshot> RAILGUN = new ContextKey<>(Identifier.fromNamespaceAndPath("singulo_arsenal", "railgun"));
+
     static void register(RegisterRenderStateModifiersEvent event) {
         event.registerEntityModifier(new TypeToken<LivingEntityRenderer<LivingEntity, LivingEntityRenderState, ?>>() {}, (entity, state) -> {
             long now = entity.level().getGameTime();
@@ -23,6 +26,10 @@ final class ArsenalRenderState {
                     Weapons.reloadProgress(entity.getMainHandItem(), now, state.partialTick),
                     entity instanceof Player player && SuitEvents.wearing(player, EquipmentSlot.FEET, ArmorSet.MEISSNER) && SuitEvents.pinned(player),
                     FxClient.stretch(entity.getId(), now + state.partialTick)));
+            if (entity instanceof Player player) {
+                var railgun = RailgunClient.snapshot(player, state.partialTick);
+                if (railgun != null) state.setRenderData(RAILGUN, railgun);
+            }
         });
     }
 }

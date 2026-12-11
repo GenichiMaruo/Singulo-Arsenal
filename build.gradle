@@ -8,8 +8,30 @@ group = mod_group_id
 base { archivesName = mod_name }
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
-repositories { mavenCentral() }
+repositories {
+    mavenCentral {
+        content {
+            excludeGroup 'mezz.jei'
+            excludeGroup 'net.mezzdev.config'
+        }
+    }
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com'
+        content {
+            includeGroup 'mezz.jei'
+            includeGroup 'net.mezzdev.config'
+        }
+    }
+}
+configurations {
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+}
 dependencies {
+    compileOnly "mezz.jei:jei-$minecraft_version-common-api:$jei_version"
+    compileOnly "mezz.jei:jei-$minecraft_version-neoforge-api:$jei_version"
+    localRuntime "mezz.jei:jei-$minecraft_version-neoforge:$jei_version"
     testImplementation 'org.joml:joml:1.10.5'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
@@ -38,7 +60,7 @@ if (providers.gradleProperty('singuloJar').isPresent()) {
 def requireSingulo = tasks.register('requireSingulo') {
     doLast {
         if (!providers.gradleProperty('singuloJar').isPresent()) {
-            throw new GradleException('Starting the addon requires -PsinguloJar=/absolute/path/to/Singulo-0.19.0-26.1.2N.jar')
+            throw new GradleException('Starting the addon requires -PsinguloJar=/absolute/path/to/Singulo-0.27.0-26.1.2N.jar')
         }
     }
 }
@@ -102,8 +124,8 @@ tasks.named('runGameTestServer') {
         def text = log.isFile() ? log.text : ''
         def executed = (text =~ /ARSENAL_TEST_EXECUTED=([a-z0-9_.]+)/).collect { it[1] }.toSet()
         // MC26 also runs minecraft:always_pass. Check all custom IDs AND global success, not a bare total.
-        if (executed.size() != 65 || !(text =~ /All \d+ required tests passed/).find()) {
-            throw new GradleException('Expected all 65 required Arsenal GameTests to pass. Inspect the GameTest server log.')
+        if (executed.size() != 69 || !(text =~ /All \d+ required tests passed/).find()) {
+            throw new GradleException('Expected all 69 required Arsenal GameTests to pass. Inspect the GameTest server log.')
         }
     }
 }

@@ -18,10 +18,10 @@ SINGULO_SOURCE=/absolute/path/to/Singulo python3 tools/check.py
 
 ## GameTest
 
-本体 JAR と同時に読み込んだ実サーバーで、装備の能力を実際に動かして確かめます。現在は必須テスト 65 件です。
+本体 JAR と同時に読み込んだ実サーバーで、装備の能力を実際に動かして確かめます。現在は必須テスト 69 件です。
 
 ```sh
-./gradlew runGameTestServer -PsinguloJar=/absolute/path/Singulo-0.19.0-1.21.1N.jar
+./gradlew runGameTestServer -PsinguloJar=/absolute/path/Singulo-0.27.0-26.1.2N.jar
 ```
 
 電力、保存と読み込み、降着と質量ペレット缶、飛び道具の反発、チャンドラセカール限界、核パスタ相、事象の地平面、ジェット噴射、電力シールド、武器の能力、地形破壊、工具の範囲採掘・鉱石探査と感度、モジュール統合と各モジュールの効果、容量の違う装備の電力分配、武器とドローンの効果分離、全レシピの読み込みを検証します。
@@ -39,14 +39,14 @@ SINGULO_SOURCE=/absolute/path/to/Singulo python3 tools/check.py
 
 ```sh
 python3 tools/review/prepare_gui.py
-./gradlew --no-daemon -I tools/review/gui.gradle runClient -PsinguloJar=/absolute/path/Singulo-0.19.0-1.21.1N.jar
+./gradlew --no-daemon -I tools/review/gui.gradle runClient -PsinguloJar=/absolute/path/Singulo-0.27.0-26.1.2N.jar
 ```
 
 撮影結果は `build/gui-review/screenshots/` に出ます。面の重なりの報告は `zfight.txt`、アイコン単体の撮影は `icons-bare.png` です。静止画なので、動いているときのちらつきは実際に操作して確認してください。
 
 ## CI
 
-GitHub Actions（`.github/workflows/build.yml`）は `1.21.1` と `feature/**` への push、`1.21.1` への pull request で動きます。
+GitHub Actions（`.github/workflows/build.yml`）は `26.1.2` と `feature/**` への push、`26.1.2` への pull request で動きます。
 
 - **build**：`build`（オフライン検査を含む）、公開検査スクリプトの回帰テスト、JAR・変更履歴の検査を実行し、JAR を成果物として保存する。
 - **integration**：固定した本体コミットを別にビルドし、本体の素材 ID の照合と GameTest を実行する。ログを成果物として保存する。

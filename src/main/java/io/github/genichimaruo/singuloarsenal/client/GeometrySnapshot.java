@@ -19,6 +19,7 @@ final class GeometrySnapshot implements MultiBufferSource {
     }
     void submit(PoseStack pose, SubmitNodeCollector collector, int light, int overlay) {
         batches.forEach((type, recorder) -> {
+            if (recorder.vertices.isEmpty()) return;
             List<Vertex> vertices = List.copyOf(recorder.vertices);
             collector.submitCustomGeometry(pose, type, (transform, out) -> {
                 for (Vertex v : vertices) {
@@ -30,6 +31,7 @@ final class GeometrySnapshot implements MultiBufferSource {
     }
     void replay(PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         batches.forEach((type, recorder) -> {
+            if (recorder.vertices.isEmpty()) return;
             VertexConsumer out = buffers.getBuffer(type);
             for (Vertex v : recorder.vertices) {
                 out.addVertex(pose.last(), v.x, v.y, v.z).setColor(v.color).setUv(v.u, v.v)
@@ -37,7 +39,8 @@ final class GeometrySnapshot implements MultiBufferSource {
                     .setNormal(pose.last(), v.nx, v.ny, v.nz).setLineWidth(v.width);
             }
         });
-    }    private static final class Vertex {
+    }
+    private static final class Vertex {
         float x,y,z,u,v,nx,ny,nz,width = 1;
         int color = -1, overlay, light;
         Vertex(float x,float y,float z) { this.x=x;this.y=y;this.z=z; }

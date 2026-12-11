@@ -39,24 +39,25 @@ public final class SuitLayer<T extends net.minecraft.client.renderer.entity.stat
         var data = entity.getRenderData(ArsenalRenderState.DATA);
         float t = data == null ? entity.ageInTicks : data.time();
         SuitArt.State state = state(entity);
+        boolean world = Boolean.TRUE.equals(entity.getRenderData(ArsenalRenderState.WORLD));
         for (EquipmentSlot slot : SuitEvents.SLOTS) {
             if (!(equipment(entity, slot).getItem() instanceof SuitItem suit)) continue;
             ArmorSet set = suit.set;
             switch (slot) {
-                case HEAD -> part(pose, buffers, light, overlay, t, model.head, set, Piece.HELMET, state);
+                case HEAD -> part(pose, buffers, light, overlay, t, model.head, set, Piece.HELMET, state, world);
                 case CHEST -> {
-                    part(pose, buffers, light, overlay, t, model.body, set, Piece.TORSO, state);
-                    part(pose, buffers, light, overlay, t, model.rightArm, set, Piece.ARM_R, state);
-                    part(pose, buffers, light, overlay, t, model.leftArm, set, Piece.ARM_L, state);
+                    part(pose, buffers, light, overlay, t, model.body, set, Piece.TORSO, state, world);
+                    part(pose, buffers, light, overlay, t, model.rightArm, set, Piece.ARM_R, state, world);
+                    part(pose, buffers, light, overlay, t, model.leftArm, set, Piece.ARM_L, state, world);
                 }
                 case LEGS -> {
-                    part(pose, buffers, light, overlay, t, model.body, set, Piece.WAIST, state);
-                    part(pose, buffers, light, overlay, t, model.rightLeg, set, Piece.LEG_R, state);
-                    part(pose, buffers, light, overlay, t, model.leftLeg, set, Piece.LEG_L, state);
+                    part(pose, buffers, light, overlay, t, model.body, set, Piece.WAIST, state, world);
+                    part(pose, buffers, light, overlay, t, model.rightLeg, set, Piece.LEG_R, state, world);
+                    part(pose, buffers, light, overlay, t, model.leftLeg, set, Piece.LEG_L, state, world);
                 }
                 default -> {
-                    part(pose, buffers, light, overlay, t, model.rightLeg, set, Piece.BOOT_R, state);
-                    part(pose, buffers, light, overlay, t, model.leftLeg, set, Piece.BOOT_L, state);
+                    part(pose, buffers, light, overlay, t, model.rightLeg, set, Piece.BOOT_R, state, world);
+                    part(pose, buffers, light, overlay, t, model.leftLeg, set, Piece.BOOT_L, state, world);
                 }
             }
         }
@@ -75,12 +76,10 @@ public final class SuitLayer<T extends net.minecraft.client.renderer.entity.stat
         return new SuitArt.State(normal, Rules.phaseOf(load), active);
     }
 
-    private static void part(PoseStack pose, MultiBufferSource buffers, int light, int overlay, float t, ModelPart anchor, ArmorSet set, Piece piece, SuitArt.State state) {
+    private static void part(PoseStack pose, MultiBufferSource buffers, int light, int overlay, float t, ModelPart anchor, ArmorSet set, Piece piece, SuitArt.State state, boolean world) {
         pose.pushPose();
         anchor.translateAndRotate(pose);
         pose.scale(1F / 16, 1F / 16, 1F / 16);
-        // The inventory's paper doll is drawn in GUI space, where there is no camera to turn toward.
-        boolean world = !(net.minecraft.client.Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) && !(net.minecraft.client.Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen);
         Canvas.drawMaterial(pose, buffers, t, light, overlay, SuitArt.material(set), world, canvas -> SuitArt.draw(canvas, set, piece, state));
         pose.popPose();
     }

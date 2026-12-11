@@ -34,6 +34,8 @@ public final class SinguloArsenal {
         ArsenalItems.register(bus);
         SuitEvents.register();
         Weapons.register();
+        io.github.genichimaruo.singuloarsenal.weapon.RailgunCarry.register();
+        io.github.genichimaruo.singuloarsenal.weapon.RailgunDesign.register();
         Mining.register();
         io.github.genichimaruo.singuloarsenal.tool.SquidPickItem.register();
         bus.addListener(SinguloArsenal::payloads);
@@ -41,11 +43,16 @@ public final class SinguloArsenal {
     }
 
     private static void payloads(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("4");
+        var registrar = event.registrar("5");
         registrar.playToServer(AbilityPayload.TYPE, AbilityPayload.CODEC, AbilityPayload::handle);
         registrar.playToServer(FirePayload.TYPE, FirePayload.CODEC, FirePayload::handle);
         registrar.playToClient(FxPayload.TYPE, FxPayload.CODEC, FxPayload::handle);
         registrar.playToClient(ScanPayload.TYPE, ScanPayload.CODEC, ScanPayload::handle);
+        registrar.playToClient(io.github.genichimaruo.singuloarsenal.net.CarryPayload.TYPE,
+                io.github.genichimaruo.singuloarsenal.net.CarryPayload.CODEC, io.github.genichimaruo.singuloarsenal.net.CarryPayload::handle);
+        registrar.playToClient(io.github.genichimaruo.singuloarsenal.net.RailgunDesignPayload.TYPE,
+                io.github.genichimaruo.singuloarsenal.net.RailgunDesignPayload.CODEC,
+                io.github.genichimaruo.singuloarsenal.net.RailgunDesignPayload::handle);
     }
 
     public static Identifier id(String path) {

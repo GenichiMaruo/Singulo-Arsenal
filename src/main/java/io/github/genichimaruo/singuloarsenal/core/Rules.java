@@ -244,6 +244,34 @@ public final class Rules {
         return (float) (1 - 0.6 * Math.max(0, Math.min(1, distance / radius)));
     }
 
+    // ---- Assembly railgun -----------------------------------------------------------------------------------------
+    // Timings, reach and damage are Singulo's gunner android's own, so the gun behaves the same in either pair of hands.
+
+    public static final int RAIL_CAPACITY = 2_000_000;
+    public static final int RAIL_SHOT_FE = 100_000;
+    /** The parts fly from the back to the hands for this long after the gun is drawn; it cannot charge before. */
+    public static final int RAIL_ASSEMBLE = 16;
+    /** Hold use this long and the shot goes off by itself. Releasing early cancels it. */
+    public static final int RAIL_CHARGE = 26;
+    /** The three coils light, stock side first, at these ticks of the charge. */
+    public static final int[] RAIL_STAGES = {6, 12, 19};
+    /** The last stretch of the charge, where the sight blinks white. */
+    public static final int RAIL_LOCK = 9;
+    public static final int RAIL_FIRE = 12;
+    public static final int RAIL_STOW = 12;
+    /** How long the shot's light stays visible. */
+    public static final int RAIL_BEAM_TICKS = 8;
+    public static final double RAIL_RANGE = 32;
+    /** Added to target hitboxes along the shot. */
+    public static final double RAIL_RADIUS = 0.55;
+    public static final float RAIL_DAMAGE = 20;
+    public static final int RAIL_COOLDOWN = 100;
+
+    /** 0 to 1 over the charge, or 0 when not charging. */
+    public static float railCharge(float ticks) {
+        return ticks <= 0 ? 0 : Math.min(1, ticks / RAIL_CHARGE);
+    }
+
     // ---- Modules and the Module Integrator ---------------------------------------------------------------------------------
 
     public static final int INTEGRATOR_CAPACITY = 400_000;

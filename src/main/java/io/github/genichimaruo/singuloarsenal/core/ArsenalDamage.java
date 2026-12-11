@@ -22,6 +22,7 @@ public final class ArsenalDamage {
     public static final ResourceKey<DamageType> SHEAR = key("shear");
     public static final ResourceKey<DamageType> HORIZON = key("horizon");
     public static final ResourceKey<DamageType> BIT = key("bit");
+    public static final ResourceKey<DamageType> RAIL = key("rail");
 
     private ArsenalDamage() {}
 
