@@ -228,65 +228,142 @@ public final class RailgunClient {
         Vec3 to = landing(owner, partial).subtract(camera);
         PoseStack beam = new PoseStack();
         beam.mulPose(worldToPose);
-        float age = owner.tickCount + partial;
-        // Drawn as a flat band on screen, its width set in pixels at each end: the hand has its own projection, so a 3D tube's width
-        // cannot be relied on there. It narrows toward the far end. The core is an opaque glowing band, because additive light
-        // vanishes over a bright sky or a birch trunk and shows over dark ground; only a faint edge is additive.
-        float core;
-        int coreColor, edgeAlpha;
+        // The pose is camera-relative world space, so the eye is at its origin. Held this close, the light is drawn at half the
+        // thickness other players see, or it would fill the view.
+        drawBeam(beam, buffers, view, owner.tickCount + partial, from, to, Vec3.ZERO, FIRST_PERSON_SCALE);
+    }
+
+    /** How thick the local player's own light is drawn, against what everyone else sees. */
+    private static final float FIRST_PERSON_SCALE = 0.5F;
+    /** Sides of every round part of the light. */
+    private static final int SIDES = 16;
+    /**
+     * However far away, the light never gets thinner than this angle of view (radians, from its axis to its edge): far off, a real
+     * tube would shrink below a pixel. Near the eye the tube's own radius rules, so it is drawn in true perspective.
+     */
+    private static final float MIN_CORE_ANGLE = 0.0022F, MIN_SHEATH_ANGLE = 0.006F;
+    /** The shot's shock rings are this far apart along the line, in blocks, the first one this far out from the muzzle. */
+    private static final float RING_SPACING = 2.5F, RING_START = 1.5F;
+
+    /**
+     * The aiming line or the shot, as a solid round tube. Its core is opaque, white along the middle and shading to aqua toward its
+     * sides as seen from the eye, so it reads as round rather than as a flat band, and stays visible over a bright sky or a birch
+     * trunk where additive light would vanish. Additive light round it is brightest along the middle and fades to its sides. The
+     * shot also throws rings out round the line, and lights up the muzzle and where it lands.
+     *
+     * @param camera the eye, in the pose's space
+     * @param scale  thickness against what other players see
+     */
+    private static void drawBeam(PoseStack pose, MultiBufferSource buffers, View view, float age, Vec3 from, Vec3 to, Vec3 camera, float scale) {
+        float core, sheath, sheathAlpha;
+        int center;
+        boolean shot = view.phase() == RailgunArt.FIRE;
+        float k;
         if (view.phase() == RailgunArt.CHARGE) {
-            float k = Rules.railCharge(view.t());
+            k = Rules.railCharge(view.t());
             boolean locked = view.t() >= Rules.RAIL_CHARGE - Rules.RAIL_LOCK;
-            coreColor = locked && ((int) (age * 0.8F)) % 2 == 0 ? 0xFFFFFF : RailgunArt.ACCENT;
-            core = 0.0045F + 0.0055F * k;
-            edgeAlpha = (int) (40 + 50 * k);
-        } else if (view.phase() == RailgunArt.FIRE && view.t() < Rules.RAIL_BEAM_TICKS) {
-            float k = 1 - view.t() / Rules.RAIL_BEAM_TICKS;
-            coreColor = 0xE8FFFA;
-            core = 0.0075F + 0.0175F * k;
-            edgeAlpha = (int) (110 * k);
+            center = locked && ((int) (age * 0.8F)) % 2 == 0 ? 0xFFFFFF : 0xC8FFF2;
+            core = (0.022F + 0.02F * k) * scale;
+            sheath = (0.07F + 0.09F * k) * scale;
+            sheathAlpha = 0.3F + 0.35F * k;
+        } else if (shot && view.t() < Rules.RAIL_BEAM_TICKS) {
+            k = 1 - view.t() / Rules.RAIL_BEAM_TICKS;
+            center = 0xFFFFFF;
+            core = (0.05F + 0.1F * k) * scale;
+            sheath = (0.16F + 0.42F * k) * scale;
+            sheathAlpha = 0.75F * k;
         } else {
             return;
         }
-        float height = Minecraft.getInstance().getWindow().getHeight();
-        // Both buffers are taken up front: switching between them mid-draw would close the first.
+        // One buffer at a time: asking for the next closes the one before.
         VertexConsumer solid = buffers.getBuffer(ArsenalRenderTypes.SHINE);
-        ribbon(beam, solid, from, to, core * height, core * height * TIP_WIDTH, coreColor, 255);
+        roundTube(pose, solid, from, to, camera, core, MIN_CORE_ANGLE, center, RailgunArt.ACCENT, 1, false);
         VertexConsumer glow = buffers.getBuffer(ArsenalRenderTypes.GLOW);
-        ribbon(beam, glow, from, to, 2 * core * height, 2 * core * height * TIP_WIDTH, RailgunArt.ACCENT, edgeAlpha);
+        roundTube(pose, glow, from, to, camera, sheath, MIN_SHEATH_ANGLE, RailgunArt.ACCENT, RailgunArt.ACCENT, sheathAlpha, true);
+        if (!shot) {
+            Canvas.glowBall(pose, glow, from, (0.08F + 0.17F * k) * scale, RailgunArt.ACCENT, (120 + 100 * k) / 255F, camera);
+            return;
+        }
+        // The rings spread outward as the shot fades.
+        rings(pose, glow, from, to, (0.3F + 0.5F * (1 - k)) * scale, 0.5F * k);
+        for (Vec3 end : new Vec3[]{from, to}) {
+            Canvas.glowBall(pose, glow, end, (0.2F + 0.45F * k) * scale, RailgunArt.ACCENT, 200 * k / 255F, camera);
+            Canvas.glowBall(pose, glow, end, (0.1F + 0.2F * k) * scale, 0xFFFFFF, 240 * k / 255F, camera);
+        }
     }
 
-    /** First person: the far end of the line is this fraction of its width at the muzzle. */
-    private static final float TIP_WIDTH = 0.3F;
-
     /**
-     * A flat band from {@code from} to {@code to} (in the frame of {@code pose}) whose half-width on screen is given in pixels at
-     * each end. Both ends are projected with the matrices actually in use, the band is laid out across the line in pixels, and its
-     * corners are taken back into the pose's space at their own ends' depths.
+     * A round tube from {@code from} to {@code to}, cut into lengths so its radius can grow with distance to keep it at least
+     * {@code minAngle} wide. Each vertex is coloured by how squarely its side faces the eye: {@code center} where it does,
+     * {@code rim} at the outline. Additive light ({@code fade}) fades out toward the outline instead, so it is soft-edged.
      */
-    private static void ribbon(PoseStack pose, VertexConsumer out, Vec3 from, Vec3 to, float rootHalf, float tipHalf, int rgb, int alpha) {
-        Matrix4f toClip = new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix())
-                .mul(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).mul(pose.last().pose());
-        org.joml.Vector4f a = toClip.transform(new org.joml.Vector4f((float) from.x, (float) from.y, (float) from.z, 1));
-        org.joml.Vector4f b = toClip.transform(new org.joml.Vector4f((float) to.x, (float) to.y, (float) to.z, 1));
-        if (a.w <= 0.01F || b.w <= 0.01F || alpha <= 0) return;
-        var window = Minecraft.getInstance().getWindow();
-        float width = window.getWidth(), height = window.getHeight();
-        float dx = (b.x / b.w - a.x / a.w) * width / 2, dy = (b.y / b.w - a.y / a.w) * height / 2;
-        float length = Mth.sqrt(dx * dx + dy * dy);
-        if (length < 1.0E-3F) return;
-        // Across the line, in pixels, then as a shift in normalized device coordinates.
-        float nx = -dy / length * 2 / width, ny = dx / length * 2 / height;
-        Matrix4f fromClip = new Matrix4f(toClip).invert();
-        Matrix4f last = pose.last().pose();
-        int r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, bl = rgb & 255;
-        float[][] corners = {{-rootHalf, 0}, {rootHalf, 0}, {tipHalf, 1}, {-tipHalf, 1}};
-        for (float[] corner : corners) {
-            org.joml.Vector4f end = corner[1] == 0 ? a : b;
-            org.joml.Vector4f clip = new org.joml.Vector4f(end.x + nx * corner[0] * end.w, end.y + ny * corner[0] * end.w, end.z, end.w);
-            org.joml.Vector4f back = fromClip.transform(clip);
-            out.addVertex(last, back.x / back.w, back.y / back.w, back.z / back.w).setColor(r, g, bl, alpha);
+    private static void roundTube(PoseStack pose, VertexConsumer out, Vec3 from, Vec3 to, Vec3 camera, float radius, float minAngle,
+                                  int center, int rim, float alpha, boolean fade) {
+        Vec3 delta = to.subtract(from);
+        double length = delta.length();
+        if (length < 1.0E-3 || radius <= 0 || alpha <= 0) return;
+        Vec3 axis = delta.scale(1 / length), u = Canvas.perpendicular(axis), v = axis.cross(u);
+        int segments = Mth.clamp((int) (length / 2), 4, 24);
+        Matrix4f m = pose.last().pose();
+        for (int i = 0; i < segments; i++) {
+            Vec3 c0 = from.add(axis.scale(length * i / segments)), c1 = from.add(axis.scale(length * (i + 1) / segments));
+            double r0 = Math.max(radius, minAngle * c0.distanceTo(camera)), r1 = Math.max(radius, minAngle * c1.distanceTo(camera));
+            Vec3 eye0 = toward(camera.subtract(c0), axis, u), eye1 = toward(camera.subtract(c1), axis, u);
+            for (int j = 0; j < SIDES; j++) {
+                double a = Mth.TWO_PI * j / SIDES, b = Mth.TWO_PI * (j + 1) / SIDES;
+                Vec3 n0 = u.scale(Math.cos(a)).add(v.scale(Math.sin(a))), n1 = u.scale(Math.cos(b)).add(v.scale(Math.sin(b)));
+                shaded(m, out, c0, n0, r0, eye0, center, rim, alpha, fade);
+                shaded(m, out, c1, n0, r1, eye1, center, rim, alpha, fade);
+                shaded(m, out, c1, n1, r1, eye1, center, rim, alpha, fade);
+                shaded(m, out, c0, n1, r0, eye0, center, rim, alpha, fade);
+            }
         }
+    }
+
+    /** The direction from the axis toward the eye, square to the axis. */
+    private static Vec3 toward(Vec3 eye, Vec3 axis, Vec3 fallback) {
+        Vec3 across = eye.subtract(axis.scale(eye.dot(axis)));
+        return across.lengthSqr() < 1.0E-8 ? fallback : across.normalize();
+    }
+
+    private static void shaded(Matrix4f m, VertexConsumer out, Vec3 c, Vec3 normal, double radius, Vec3 eye, int center, int rim,
+                               float alpha, boolean fade) {
+        float facing = (float) Math.max(0, normal.dot(eye));
+        // Eased so the bright middle is broad and the colour turns only near the outline, as on a lit glass rod.
+        float lit = facing * (2 - facing);
+        float a = fade ? alpha * facing * facing : alpha;
+        Vec3 p = c.add(normal.scale(radius));
+        out.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(
+                (int) Mth.lerp(lit, (rim >> 16) & 255, (center >> 16) & 255), (int) Mth.lerp(lit, (rim >> 8) & 255, (center >> 8) & 255),
+                (int) Mth.lerp(lit, rim & 255, center & 255), Mth.clamp((int) (a * 255), 0, 255));
+    }
+
+    /** Thin rings of light round the shot's line, square to it, at even steps out from the muzzle. */
+    private static void rings(PoseStack pose, VertexConsumer out, Vec3 from, Vec3 to, float radius, float alpha) {
+        Vec3 delta = to.subtract(from);
+        double length = delta.length();
+        if (length < RING_START || radius <= 0 || alpha <= 0) return;
+        Vec3 axis = delta.scale(1 / length), u = Canvas.perpendicular(axis), v = axis.cross(u);
+        float inner = radius * 0.78F;
+        Matrix4f m = pose.last().pose();
+        int r = (RailgunArt.ACCENT >> 16) & 255, g = (RailgunArt.ACCENT >> 8) & 255, b = RailgunArt.ACCENT & 255;
+        for (double s = RING_START; s < length; s += RING_SPACING) {
+            Vec3 c = from.add(axis.scale(s));
+            // Fainter toward the far end, so the rings lead the eye down the line.
+            int edge = Mth.clamp((int) (alpha * 255 * (1 - 0.6 * s / length)), 0, 255);
+            for (int j = 0; j < SIDES * 2; j++) {
+                double a0 = Math.PI * j / SIDES, a1 = Math.PI * (j + 1) / SIDES;
+                Vec3 n0 = u.scale(Math.cos(a0)).add(v.scale(Math.sin(a0))), n1 = u.scale(Math.cos(a1)).add(v.scale(Math.sin(a1)));
+                ringPoint(m, out, c.add(n0.scale(inner)), r, g, b, 0);
+                ringPoint(m, out, c.add(n0.scale(radius)), r, g, b, edge);
+                ringPoint(m, out, c.add(n1.scale(radius)), r, g, b, edge);
+                ringPoint(m, out, c.add(n1.scale(inner)), r, g, b, 0);
+            }
+        }
+    }
+
+    private static void ringPoint(Matrix4f m, VertexConsumer out, Vec3 p, int r, int g, int b, int alpha) {
+        out.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(r, g, b, alpha);
     }
 
     /** A frame's muzzle in camera-relative world space. */
@@ -294,27 +371,6 @@ public final class RailgunClient {
         Vector3f tip = frame.transformPosition(RailgunArt.MUZZLE_X, 0, 0, new Vector3f());
         new Matrix4f(worldToPose).invert().transformPosition(tip);
         return new Vec3(tip.x, tip.y, tip.z);
-    }
-
-    /** The aiming line: thin, thicker and brighter as the charge builds, blinking white at the end. */
-    private static void aimLine(PoseStack pose, VertexConsumer glow, Vec3 from, Vec3 to, float t, float age, Vec3 camera) {
-        float k = Rules.railCharge(t);
-        boolean locked = t >= Rules.RAIL_CHARGE - Rules.RAIL_LOCK;
-        int color = locked && ((int) (age * 0.8F)) % 2 == 0 ? 0xFFFFFF : RailgunArt.ACCENT;
-        Canvas.tube(pose, glow, from, to, (0.04F + 0.064F * k) / 2, color, (70 + 120 * k) / 255F);
-        Canvas.glowBall(pose, glow, from, 0.08F + 0.17F * k, RailgunArt.ACCENT, (120 + 100 * k) / 255F, camera);
-    }
-
-    /** The shot: a wide aqua sheath round a white core, both narrowing and fading. */
-    private static void shotLight(PoseStack pose, VertexConsumer glow, Vec3 from, Vec3 to, float t, Vec3 camera) {
-        if (t < 0 || t >= Rules.RAIL_BEAM_TICKS) return;
-        float k = 1 - t / Rules.RAIL_BEAM_TICKS;
-        Canvas.tube(pose, glow, from, to, (0.32F + 0.8F * k) / 2, RailgunArt.ACCENT, 170 * k / 255F);
-        Canvas.tube(pose, glow, from, to, (0.11F + 0.19F * k) / 2, 0xFFFFFF, 250 * k / 255F);
-        for (Vec3 end : new Vec3[]{from, to}) {
-            Canvas.glowBall(pose, glow, end, 0.2F + 0.45F * k, RailgunArt.ACCENT, 200 * k / 255F, camera);
-            Canvas.glowBall(pose, glow, end, 0.1F + 0.2F * k, 0xFFFFFF, 240 * k / 255F, camera);
-        }
     }
 
     private static void world(RenderLevelStageEvent event) {
@@ -328,7 +384,6 @@ public final class RailgunClient {
         pose.mulPose(event.getModelViewMatrix());
         pose.translate(-camera.x, -camera.y, -camera.z);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer glow = buffers.getBuffer(ArsenalRenderTypes.GLOW);
         for (Player player : mc.level.players()) {
             // The local first-person gun draws its own light with the hand.
             if (firstPerson(player)) continue;
@@ -336,10 +391,9 @@ public final class RailgunClient {
             if (view == null) continue;
             if (view.phase != RailgunArt.CHARGE && view.phase != RailgunArt.FIRE) continue;
             Vec3 from = view.phase == RailgunArt.FIRE ? SHOT_FROM.computeIfAbsent(player.getId(), id -> muzzle(player)) : muzzle(player);
-            Vec3 to = landing(player, partial);
-            if (view.phase == RailgunArt.CHARGE) aimLine(pose, glow, from, to, view.t, player.tickCount + partial, camera);
-            else shotLight(pose, glow, from, to, view.t, camera);
+            drawBeam(pose, buffers, view, player.tickCount + partial, from, landing(player, partial), camera, 1);
         }
+        buffers.endBatch(ArsenalRenderTypes.SHINE);
         buffers.endBatch(ArsenalRenderTypes.GLOW);
         pose.popPose();
         frame++;

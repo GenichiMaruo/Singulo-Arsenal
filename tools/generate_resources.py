@@ -327,10 +327,11 @@ def tool_display(first, third):
             'thirdperson_lefthand': {**SWORD_DISPLAY['thirdperson_lefthand'], 'scale': [third] * 3}}
 
 
-# The railgun is half the cannon's length: drawn larger in first person, held out to the side of the view.
+# The railgun is half the cannon's length: drawn larger in first person, held low and out to the right of the view so its
+# stock runs off the bottom corner of the screen.
 RAIL_DISPLAY = {**CANNON_DISPLAY,
-                'firstperson_righthand': {'rotation': [-90, 0, 0], 'translation': [3.6, -3.6, -1.0], 'scale': [2.25, 2.25, 2.25]},
-                'firstperson_lefthand': {'rotation': [-90, 0, 0], 'translation': [3.6, -3.6, -1.0], 'scale': [2.25, 2.25, 2.25]}}
+                'firstperson_righthand': {'rotation': [-90, 0, 0], 'translation': [5.2, -5.0, -1.0], 'scale': [2.25, 2.25, 2.25]},
+                'firstperson_lefthand': {'rotation': [-90, 0, 0], 'translation': [5.2, -5.0, -1.0], 'scale': [2.25, 2.25, 2.25]}}
 DISPLAYS = {'jet_cannon': CANNON_DISPLAY, 'assembly_railgun': RAIL_DISPLAY, 'tidal_reaver': REAVER_DISPLAY,
             'squid_pick': tool_display(0.48, 0.62), 'degeneracy_breaker': tool_display(0.4, 0.55),
             'shear_saw': tool_display(0.46, 0.62), 'accretion_drill': tool_display(0.46, 0.62)}
