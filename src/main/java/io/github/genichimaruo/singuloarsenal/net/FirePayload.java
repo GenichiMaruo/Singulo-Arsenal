@@ -7,7 +7,11 @@ public record FirePayload() {
     public static final FirePayload INSTANCE = new FirePayload();
     public static void handle(FirePayload packet, Supplier<NetworkEvent.Context> context) {
         var player = context.get().getSender();
-        if (player != null) JetCannonItem.tryFire(player);
+        if (player != null) {
+            if (player.getMainHandItem().getItem() instanceof io.github.genichimaruo.singuloarsenal.weapon.AssemblyRailgunItem) {
+                io.github.genichimaruo.singuloarsenal.weapon.AssemblyRailgunItem.tryCharge(player);
+            } else JetCannonItem.tryFire(player);
+        }
         context.get().setPacketHandled(true);
     }
 }

@@ -18,10 +18,10 @@ SINGULO_SOURCE=/absolute/path/to/Singulo python3 tools/check.py
 
 ## GameTest
 
-本体 JAR と同時に読み込んだ実サーバーで、装備の能力を実際に動かして確かめます。現在は必須テスト 66 件（各ローダー）です。
+本体 JAR と同時に読み込んだ実サーバーで、装備の能力を実際に動かして確かめます。現在は必須テスト 70 件（各ローダー）です。
 
 ```sh
-./gradlew runGameTestServer -PsinguloJar=/absolute/path/Singulo-0.19.0-1.20.1N.jar
+./gradlew runGameTestServer -PsinguloJar=/absolute/path/Singulo-0.27.0-1.20.1N.jar
 ```
 
 Forge は `-Ploader=forge` と Forge 用の本体 JAR を指定します。同じ作業ディレクトリで異なるローダーを同時に起動しないでください。
@@ -41,7 +41,7 @@ Forge は `-Ploader=forge` と Forge 用の本体 JAR を指定します。同�
 
 ```sh
 python3 tools/review/prepare_gui.py --build-dir build/neoforge
-./gradlew --no-daemon -I tools/review/gui.gradle runClient -PsinguloJar=/absolute/path/Singulo-0.19.0-1.20.1N.jar
+./gradlew --no-daemon -I tools/review/gui.gradle runClient -PsinguloJar=/absolute/path/Singulo-0.27.0-1.20.1N.jar
 ```
 
 撮影結果は `build/<loader>/gui-review/screenshots/` に出ます。面の重なりの報告は `zfight.txt`、アイコン単体の撮影は `icons-bare.png` です。静止画なので、動いているときのちらつきは実際に操作して確認してください。
@@ -65,7 +65,7 @@ python3 tools/prepare_release.py
 
 Historical 0.2.2 checkpoint (not current dependency policy): 0.2.2 added a Singulo 0.18 SMES interoperability test: partial charging, exact FE debit, full-charge transfer, blocked output and installed-module retention. The full suite requires Singulo 0.18.0; production metadata still permits the previously supported 0.16.x / 0.17.x releases.
 
-## Current 0.3.0 dependency and migration checks
+## Historical 0.3.0 dependency and migration checks
 
 Production requires Singulo `[0.19.0,)`: no upper bound. Tests verify the repository policy and reject incorrect lower bounds or an accidentally reintroduced upper bound in release metadata. Runtime is verified with 0.19.0; future versions including 0.20+ are allowed but untested. The old 0.18 dependency must fail loader validation without creating a world.
 

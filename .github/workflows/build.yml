@@ -17,18 +17,17 @@ jobs:
         include:
           - loader: neoforge
             suffix: N
-            core_url: https://edge.forgecdn.net/files/10161/331/Singulo-0.26.0-1.20.1N.jar
-            core_sha256: f27aca87a189d1c784eb855eb1d7cb9f44c87035f8fca8ea501b7e1d7780fc32
           - loader: forge
             suffix: F
-            core_url: https://edge.forgecdn.net/files/10161/321/Singulo-0.26.0-1.20.1F.jar
-            core_sha256: 58fee346a4aa876325daac1534c7a70b012e215f8b86555632484a03f61e8fdd
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: GenichiMaruo/Singulo
-          ref: 812c32ec20de0c6e7b94ca230c45ea9f03d40c8e
+          ref: 7d2cdabd2a270670eefb0efd0bda9e92b3ccec9f
+          persist-credentials: false
           path: singulo-source
       - uses: actions/setup-java@v4
         with:
@@ -51,20 +50,26 @@ jobs:
             fi
           done
           exit 1
-      - name: Download and verify the published Singulo 0.26.0 JAR
+      # Before 0.27.0 is published, build this immutable Core revision. Once the files are
+      # public, switch to their hash-verified published JARs without skipping integration.
+      - name: Build the pinned Singulo 0.27.0 candidate
+        working-directory: singulo-source
         env:
-          CORE_URL: ${{ matrix.core_url }}
-          CORE_SHA256: ${{ matrix.core_sha256 }}
+          CORE_LOADER: ${{ matrix.loader }}
           CORE_SUFFIX: ${{ matrix.suffix }}
         run: |
-          mkdir -p build/integration
-          jar="build/integration/Singulo-0.26.0-1.20.1${CORE_SUFFIX}.jar"
-          curl --fail --location --silent --show-error --retry 3 --max-time 120 --proto '=https' --proto-redir '=https' "$CORE_URL" --output "$jar"
-          echo "$CORE_SHA256  $jar" | sha256sum --check --strict
+          bash ./gradlew --no-daemon --max-workers=4 -Ploader="$CORE_LOADER" assemble -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
+          jar="Singulo-0.27.0-1.20.1${CORE_SUFFIX}.jar"
+          candidate="build/$CORE_LOADER/libs/$jar"
+          test -s "$candidate"
+          mkdir -p "$GITHUB_WORKSPACE/build/integration"
+          cp -- "$candidate" "$GITHUB_WORKSPACE/build/integration/$jar"
+          git rev-parse HEAD
+          sha256sum "$GITHUB_WORKSPACE/build/integration/$jar"
       - name: Build and run all Arsenal GameTests
         env:
           SINGULO_SOURCE: ${{ github.workspace }}/singulo-source
-        run: ./gradlew --no-daemon --max-workers=4 build runGameTestServer -Ploader=${{ matrix.loader }} -PsinguloJar="$GITHUB_WORKSPACE/build/integration/Singulo-0.26.0-1.20.1${{ matrix.suffix }}.jar"
+        run: ./gradlew --no-daemon --max-workers=4 build runGameTestServer -Ploader=${{ matrix.loader }} -PsinguloJar="$GITHUB_WORKSPACE/build/integration/Singulo-0.27.0-1.20.1${{ matrix.suffix }}.jar"
       - name: Test release validation
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Validate release JAR and changelog

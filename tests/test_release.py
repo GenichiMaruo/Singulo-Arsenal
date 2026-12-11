@@ -54,10 +54,10 @@ VERSIONS = [{'id': i, 'name': name, 'gameVersionTypeID': group} for i, name, gro
 
 
 class ArtifactTests(unittest.TestCase):
-    def test_repository_limits_singulo_to_026_series(self):
+    def test_repository_limits_singulo_to_027_series(self):
         props = dict(line.split('=', 1) for line in (ROOT / 'gradle.properties').read_text(encoding='utf-8').splitlines()
                      if line and not line.startswith('#') and '=' in line)
-        self.assertEqual(props['singulo_version_range'], '[0.26.0,0.27.0)')
+        self.assertEqual(props['singulo_version_range'], '[0.27.0,0.28.0)')
 
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()

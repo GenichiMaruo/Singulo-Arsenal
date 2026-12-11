@@ -28,6 +28,8 @@ public final class SinguloArsenal {
         ArsenalItems.register(bus);
         SuitEvents.register();
         Weapons.register();
+        io.github.genichimaruo.singuloarsenal.weapon.RailgunCarry.register();
+        io.github.genichimaruo.singuloarsenal.weapon.RailgunDesign.register();
         io.github.genichimaruo.singuloarsenal.tool.SquidPickItem.register();
         io.github.genichimaruo.singuloarsenal.net.ArsenalNetwork.register();
         if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {

@@ -14,6 +14,8 @@ import java.util.function.Supplier;
 public record FxPayload(int kind, Vec3 a, Vec3 b, float value, int entity) {
     public static final int RIPPLE = 0, COLLAPSE = 1, HORIZON = 2, JET_BURST = 3, QUENCH = 4, SLAM = 5, RUPTURE = 6, SHEAR = 7;
     public static final int STRETCH = 8, BIT_SHOT = 9, MELTDOWN = 11;
+    /** The railgun's shot: a is the muzzle, b where it stopped, entity the shooter. */
+    public static final int RAIL = 12;
     private static final double VIEW_DISTANCE = 128;
 
     public static void encode(FxPayload fx, FriendlyByteBuf buf) {
@@ -44,6 +46,11 @@ public record FxPayload(int kind, Vec3 a, Vec3 b, float value, int entity) {
     /** {@code STRETCH}: a positive value is a shear (a violent stretch that snaps back), negative a held stress level. */
     public static void sendEntity(ServerLevel level, int kind, Entity entity, Vec3 at, float value) {
         broadcast(level, new FxPayload(kind, at, Vec3.ZERO, value, entity.getId()));
+    }
+
+    /** A line from a to b that belongs to an entity, so clients can start it from where they drew that entity's muzzle. */
+    public static void sendLine(ServerLevel level, int kind, Entity entity, Vec3 a, Vec3 b) {
+        broadcast(level, new FxPayload(kind, a, b, 0, entity.getId()));
     }
 
     private static void broadcast(ServerLevel level, FxPayload fx) {
