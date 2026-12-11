@@ -65,7 +65,7 @@ python3 tools/prepare_release.py
 
 Historical 0.2.2 checkpoint (not current dependency policy): 0.2.2 added a Singulo 0.18 SMES interoperability test: partial charging, exact FE debit, full-charge transfer, blocked output and installed-module retention. The full suite requires Singulo 0.18.0; production metadata still permits the previously supported 0.16.x / 0.17.x releases.
 
-## Current 0.3.0 dependency and migration checks
+## Historical 0.3.0 dependency and migration checks
 
 Production requires Singulo `[0.19.0,)`: no upper bound. Tests verify the repository policy and reject incorrect lower bounds or an accidentally reintroduced upper bound in release metadata. Runtime is verified with 0.19.0; future versions including 0.20+ are allowed but untested. The old 0.18 dependency must fail loader validation without creating a world.
 
