@@ -193,10 +193,11 @@ public final class RailgunClient {
      * Turns the current frame about its origin so its +X (the barrel, whose axis must pass through the origin) points exactly at a
      * world point. Run in the frame the gun is drawn in, before anything moves the gun along its own axis.
      */
-    static void aimAt(PoseStack pose, Vec3 target) {
+    static void aimAt(PoseStack pose, Vec3 target, boolean firstPerson) {
+        // A shadow pass uses the light's camera. Outside the world pass a body is in GUI space, where world directions mean nothing;
+        // the first-person hand is drawn after the world, but with the main camera.
+        if (ShaderCompat.shadowPass() || !(firstPerson || FxClient.inLevel())) return;
         var mc = Minecraft.getInstance();
-        // A shadow pass uses the light's camera; the inventory's paper doll is drawn in GUI space, where world directions mean nothing.
-        if (ShaderCompat.shadowPass() || mc.screen instanceof net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen) return;
         Vec3 rel = target.subtract(mc.gameRenderer.getMainCamera().getPosition());
         Vector3f local = RenderSpace.worldToPose().transformPosition((float) rel.x, (float) rel.y, (float) rel.z, new Vector3f());
         new Matrix4f(pose.last().pose()).invert().transformPosition(local);
@@ -207,7 +208,8 @@ public final class RailgunClient {
 
     /** Remembers where this player's muzzle was drawn, in world space. */
     static void rememberMuzzle(Player player, Matrix4f hand) {
-        if (ShaderCompat.shadowPass()) return;
+        // Neither the light's camera nor a paper doll's GUI space puts the muzzle anywhere in the world.
+        if (ShaderCompat.shadowPass() || !FxClient.inLevel()) return;
         Vector3f tip = hand.transformPosition(RailgunArt.MUZZLE_X, 0, 0, new Vector3f());
         RenderSpace.worldToPose().invert().transformPosition(tip);
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();

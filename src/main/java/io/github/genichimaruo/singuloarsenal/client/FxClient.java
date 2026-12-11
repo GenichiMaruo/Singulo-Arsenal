@@ -67,7 +67,7 @@ final class FxClient {
         NeoForge.EVENT_BUS.addListener(FxClient::world);
         // Ahead of Singulo's own handler, which draws every lens registered so far and then forgets them.
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, FxClient::lenses);
-        // Lowest priority: if anyone cancels the render, the matching Post never fires and neither must the push.
+        // Lowest priority: a render cancelled before this never reaches it. Its Post would never fire to undo a push.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, FxClient::stretchBegin);
         NeoForge.EVENT_BUS.addListener(FxClient::stretchEnd);
     }
@@ -132,11 +132,19 @@ final class FxClient {
 
     // ---- spaghettification ---------------------------------------------------------------------------------------
 
+    /**
+     * The poses pushed for stretched bodies, innermost first. Only a stretched body gets a push, and a Post pops only a push of ours
+     * that is still on top. A render cancelled after this listener ran fires no Post: its push comes off at the next body's Post,
+     * because the level's pose stack must be empty after its entities or the game stops with "Pose stack not empty".
+     */
+    private static final java.util.ArrayDeque<PoseStack.Pose> STRETCHED = new java.util.ArrayDeque<>();
+
     private static void stretchBegin(RenderLivingEvent.Pre<?, ?> event) {
         Stretch stretch = STRETCHES.get(event.getEntity().getId());
+        if (stretch == null || scene == null) return;
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
-        if (stretch == null || scene == null) return;
+        STRETCHED.push(pose.last());
         float time = scene.getGameTime() + event.getPartialTick();
         // Both kinds of stretch let go gradually: a body does not snap back to its own shape.
         float fade = stretch.shearBorn == 0 ? 0 : Rules.relaxing(time - stretch.shearBorn, Rules.STRETCH_RELAX_TICKS);
@@ -147,16 +155,31 @@ final class FxClient {
     }
 
     private static void stretchEnd(RenderLivingEvent.Post<?, ?> event) {
-        event.getPoseStack().popPose();
+        PoseStack pose = event.getPoseStack();
+        if (!STRETCHED.isEmpty() && STRETCHED.peek() == pose.last()) {
+            STRETCHED.pop();
+            pose.popPose();
+        }
     }
 
     // ---- gravitational lensing -----------------------------------------------------------------------------------------
 
-    /** True while the world is being drawn: the paper doll in the inventory also draws held weapons, but not anywhere in the world. */
+    /**
+     * True while the world is being drawn, from the sky to the end of the level. Bodies and items drawn outside it (the inventory's
+     * paper doll, another mod's GUI scene) are in GUI space, where world directions mean nothing. The first-person hand comes after.
+     */
     private static boolean inLevel;
 
+    static boolean inLevel() {
+        return inLevel;
+    }
+
     private static void lenses(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) inLevel = true;
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            inLevel = true;
+            // No body is being drawn between frames, so anything left here was never popped.
+            STRETCHED.clear();
+        }
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
         inLevel = false;
         var mc = Minecraft.getInstance();
@@ -339,9 +362,8 @@ final class FxClient {
     static void aimCannon(Player owner, PoseStack pose, ItemDisplayContext context, float partial) {
         // A shadow pass uses the light camera, not the main view used by this aim conversion.
         if (ShaderCompat.shadowPass()) return;
+        if (!context.firstPerson() && !inLevel) return;
         var mc = Minecraft.getInstance();
-        // The inventory's paper doll is drawn in GUI space, where world directions mean nothing.
-        if (!context.firstPerson() && mc.screen instanceof net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen) return;
         Vec3 eye = owner.getEyePosition(partial);
         Vec3 look = owner.getViewVector(partial);
         boolean firing = JetCannonItem.jetAge(owner.getMainHandItem(), owner.level().getGameTime(), partial) >= 0;
@@ -367,6 +389,8 @@ final class FxClient {
         Vector3f tip = new Matrix4f(pose.last().pose()).transformPosition(0, (float) WeaponArt.CANNON_MUZZLE, 0, new Vector3f());
         var mc = Minecraft.getInstance();
         if (!context.firstPerson()) {
+            // A paper doll's muzzle is a point in GUI space, not in the world.
+            if (!inLevel) return;
             Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
             RenderSpace.worldToPose().invert().transformPosition(tip);
             MUZZLES.put(owner.getId(), new Muzzle(camera.add(tip.x, tip.y, tip.z), frame));
@@ -505,7 +529,7 @@ final class FxClient {
                 pose.popPose();
             }
         }
-        if (any) buffers.endBatch();
+        if (any) Canvas.endFine(buffers);
     }
 
     private static void drawHoles(PoseStack pose, MultiBufferSource.BufferSource buffers, Minecraft mc, float partial) {

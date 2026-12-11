@@ -64,7 +64,7 @@ public final class RailgunLayer<T extends Player, M extends HumanoidModel<T>> ex
         pose.mulPose(RailgunArt.TO_HAND);
         pose.scale(PX, PX, PX);
         // The origin is on the barrel's axis, so turning about it keeps the muzzle on the line to the target.
-        RailgunClient.aimAt(pose, RailgunClient.target(player, partial));
+        RailgunClient.aimAt(pose, RailgunClient.target(player, partial), false);
         pose.translate(-RailgunArt.GRIP_X, 0, 0);
         Matrix4f frame = new Matrix4f(pose.last().pose());
         pose.popPose();

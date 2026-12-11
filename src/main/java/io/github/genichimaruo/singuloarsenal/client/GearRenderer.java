@@ -173,7 +173,7 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
         }
         // The barrel's axis through the fist, turned there onto the aim point so the light leaves the muzzle along the barrel.
         pose.translate(0, -RailgunArt.GRIP_Y, 0);
-        RailgunClient.aimAt(pose, RailgunClient.target(owner, partial));
+        RailgunClient.aimAt(pose, RailgunClient.target(owner, partial), true);
         // Where the gun would be without the kick: the shot's light starts there.
         Matrix4f rest = new Matrix4f(pose.last().pose()).translate(-RailgunArt.GRIP_X, 0, 0);
         firstPersonMotion(pose, view, t);
