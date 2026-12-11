@@ -21,13 +21,13 @@
       "ingredient": {
         "item": "singulo:precision_actuator"
       },
-      "count": 4
+      "count": 3
     },
     {
       "ingredient": {
         "item": "singulo:quantum_computing_module"
       },
-      "count": 2
+      "count": 1
     },
     {
       "ingredient": {
@@ -39,8 +39,15 @@
       "ingredient": {
         "item": "singulo_arsenal:flux_weave"
       },
-      "count": 4
+      "count": 3
     }
+  ],
+  "shape": [
+    " D   ",
+    "CEBBB",
+    " AFFF",
+    "CEBBB",
+    " C   "
   ],
   "result": {
     "id": "singulo_arsenal:assembly_railgun",

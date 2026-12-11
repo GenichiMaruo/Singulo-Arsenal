@@ -77,6 +77,16 @@ for item in ITEMS:
         assert recipe['type'] == 'singulo:machine', item
         limit = {'accretion_jet_forge': 3, 'degenerate_compactor': 3, 'tidal_spindle': 2, 'precision_assembler': 6}[recipe['station']]
         assert len(recipe['ingredients']) <= limit, f'{item}: too many inputs for {recipe["station"]}'
+        if 'shape' in recipe:
+            # Singulo refuses to load a board that breaks these; catch it here instead of in game.
+            shape = recipe['shape']
+            assert recipe['station'] == 'precision_assembler', f'{item}: only the assembler has a board'
+            assert len(shape) == 5 and all(len(row) == 5 for row in shape), f'{item}: the board is five by five'
+            assert all(shape[y][x] == ' ' for y in (0, 4) for x in (0, 4)), f'{item}: the board has no corners'
+            for index, part in enumerate(recipe['ingredients']):
+                cells = ''.join(shape).count(chr(ord('A') + index))
+                assert cells == part['count'], f'{item}: ingredient {index} is on {cells} cells, not {part["count"]}'
+            assert set(''.join(shape)) <= {' '} | {chr(ord('A') + i) for i in range(len(recipe['ingredients']))}, f'{item}: unknown board symbol'
 
 for module in MODULES:
     assert f'tooltip.singulo_arsenal.{module}.detail' in locales[0], module

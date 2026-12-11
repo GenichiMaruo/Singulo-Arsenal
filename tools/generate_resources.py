@@ -66,12 +66,17 @@ def shaped(name, pattern, key, unlock, *, recipe_name=None):
     unlock_advancement(recipe_name, unlock)
 
 
-def machine(name, station, stage, time, energy, ingredients, unlock, fluids=(), count=1, byproduct=None):
-    """A Singulo machine recipe. The base mod reads these by station id, so they appear in its machines and JEI pages."""
+def machine(name, station, stage, time, energy, ingredients, unlock, fluids=(), count=1, byproduct=None, shape=None):
+    """A Singulo machine recipe. The base mod reads these by station id, so they appear in its machines and JEI pages.
+
+    shape lays a precision assembler recipe out on its board, as Singulo's own are: five rows of five, the corners empty, each
+    letter the ingredient at that index (A is the first). Like a crafting pattern, it is a drawing of the thing being built."""
     data = {
         'type': 'singulo:machine', 'station': station, 'stage': stage, 'time': time, 'energy': energy,
         'ingredients': [{'ingredient': ingredient(ref), 'count': n} for ref, n in ingredients],
     }
+    if shape:
+        data['shape'] = shape
     if fluids:
         data['fluid_ingredients'] = [{'fluid': fluid, 'amount': amount} for fluid, amount in fluids]
     data['result'] = {'id': own(name), 'count': count}
@@ -186,10 +191,18 @@ machine('smelter_module', ASSEMBLER, 3, 200, 400, [(s('heat_exchange_core'), 2),
 machine('induction_module', ASSEMBLER, 3, 200, 400, [(s('superconducting_coil'), 4), (s('superconducting_wire'), 2), (s('ceramic_substrate'), 1), (s('nihonium_plate'), 1)], s('superconducting_coil'))
 # The gunner android's own railgun, built to her design. The assembler cannot leave an input untouched, so the design memory is
 # handed back as the byproduct. It is also the unlock: JEI shows neither gun nor recipe until it has been held.
+# Drawn side on, muzzle to the right: the sight (D) over the receiver, where the design memory (A) sits between the two overclock
+# chips (E) that drive its charge; the folding stock's joints (C) behind, open between its bars; the grip's trigger (C) below; the
+# barrel's three square coils (B) above and below the flux weave core (F) that runs between the rails.
 machine('assembly_railgun', ASSEMBLER, 5, 600, 200_000,
-        [(s('android_memory_gunner'), 1), (s('superconducting_coil'), 6), (s('precision_actuator'), 4),
-         (s('quantum_computing_module'), 2), (s('overclock_chip'), 2), (own('flux_weave'), 4)],
-        s('android_memory_gunner'), byproduct=s('android_memory_gunner'))
+        [(s('android_memory_gunner'), 1), (s('superconducting_coil'), 6), (s('precision_actuator'), 3),
+         (s('quantum_computing_module'), 1), (s('overclock_chip'), 2), (own('flux_weave'), 3)],
+        s('android_memory_gunner'), byproduct=s('android_memory_gunner'),
+        shape=[' D   ',
+               'CEBBB',
+               ' AFFF',
+               'CEBBB',
+               ' C   '])
 machine('collector_module', ASSEMBLER, 3, 200, 400, [(s('superconducting_coil'), 3), (s('entangled_element'), 1), (s('steel_plate'), 2)], s('entangled_element'))
 # Nihonium gear uses the vanilla patterns, so it reads as the next metal after diamond.
 NIHONIUM = {'N': s('nihonium_ingot'), 'S': 'minecraft:stick'}

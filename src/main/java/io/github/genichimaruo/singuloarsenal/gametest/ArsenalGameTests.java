@@ -1267,6 +1267,7 @@ public final class ArsenalGameTests {
             h.assertTrue(ItemStack.isSameItem(byproduct, item("android_memory_gunner")) && byproduct.getCount() == 1,
                     "the design memory must come back out as the byproduct");
             h.assertTrue((boolean) type.getMethod("fitsAssemblyBoard").invoke(recipe), "the inputs must fit the assembler's board");
+            h.assertTrue((boolean) type.getMethod("hasAssemblyShape").invoke(recipe), "the gun must be laid out on the board as a drawing");
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
