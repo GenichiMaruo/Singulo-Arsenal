@@ -9,7 +9,12 @@ base { archivesName = mod_name }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
-    mavenCentral()
+    mavenCentral {
+        content {
+            excludeGroup 'mezz.jei'
+            excludeGroup 'net.mezzdev.config'
+        }
+    }
     // JEI, for the optional plugin that keeps the railgun hidden until it is earned.
     maven {
         name = 'BlameJared'
