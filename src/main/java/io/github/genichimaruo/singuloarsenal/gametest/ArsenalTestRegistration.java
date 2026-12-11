@@ -75,6 +75,10 @@ public final class ArsenalTestRegistration {
         register("nihoniumgametests.nihoniumrepairswithrealsinguloandhasnopower", NihoniumGameTests.class, "nihoniumRepairsWithRealSinguloAndHasNoPower");
         register("nihoniumgametests.nihoniumtoolskeeptheirtieranddurability", NihoniumGameTests.class, "nihoniumToolsKeepTheirTierAndDurability");
         register("nihoniumgametests.nihoniumarmorretainsvanillatrimsandstats", NihoniumGameTests.class, "nihoniumArmorRetainsVanillaTrimsAndStats");
+        register("arsenalgametests.railgunchargesonlyonceassembledthenfires", ArsenalGameTests.class, "railgunChargesOnlyOnceAssembledThenFires");
+        register("arsenalgametests.railgunpiercesalineandstopsatwalls", ArsenalGameTests.class, "railgunPiercesALineAndStopsAtWalls");
+        register("arsenalgametests.railgunrecipehandsthememoryback", ArsenalGameTests.class, "railgunRecipeHandsTheMemoryBack");
+        register("arsenalgametests.holdingthegunnermemoryrevealstherailgun", ArsenalGameTests.class, "holdingTheGunnerMemoryRevealsTheRailgun");
         FUNCTIONS.register(bus);
     }
     private static void register(String name, Class<?> owner, String method) {

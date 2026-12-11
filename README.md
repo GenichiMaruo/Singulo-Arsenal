@@ -1,5 +1,11 @@
 # Singulo Arsenal
 
+## 0.4.0
+
+Minecraft 26.1.2 / NeoForge: use Arsenal 0.4.0 with the matching Singulo 0.27.0 build. The dependency accepts the 0.27.x series.
+
+Adds a hidden weapon. It stays out of the creative tab and JEI until you find what it is built from; picking that up unlocks its recipe.
+
 ## 0.3.6 compatibility update
 
 Minecraft 26.1.2 / NeoForge: use Arsenal 0.3.6 with the matching Singulo 0.26.0 build. This release accepts the Singulo 0.26.x series; use older Arsenal releases with older Singulo versions.

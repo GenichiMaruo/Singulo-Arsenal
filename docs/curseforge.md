@@ -1,10 +1,10 @@
 # Minecraft 26.1.2 release branch
 
-This branch publishes only `Singulo-Arsenal-0.3.0-26.1.2N.jar` for NeoForge, Java 25, with required Singulo 0.19.0+ for the same Minecraft version. Existing 1.21.1/1.20.1 branches are unchanged.
+The 0.4.0 candidate targets `Singulo-Arsenal-0.4.0-26.1.2N.jar` for NeoForge, Java 25, with Singulo 0.27.x for the same Minecraft version. Existing 1.21.1/1.20.1 branches are unchanged.
 
 Use `.github/workflows/publish-curseforge.yml` on `26.1.2`: first `dry_run=true`, then one authorized `dry_run=false` run after reviewing the same-commit build/integration result and existing CurseForge files. The workflow rebuilds and tests its exact commit, then uploads only that run's validated artifact. Record the SHA-256 and returned file ID; an uncertain upload must be investigated, never automatically retried. Verify the matching base Singulo file is publicly accessible before publishing this addon.
 
-Client results and the unverified Iris shader limitation are in [port validation](development/port-26.1.2.md). Current release notes are [0.3.0](curseforge/changelog-0.3.0.md).
+Client results and the unverified Iris shader limitation are in [port validation](development/port-26.1.2.md). Candidate notes are [0.4.0](curseforge/changelog-0.4.0.md).
 
 ## Historical 1.21.1 instructions (not the current branch)
 
@@ -40,7 +40,7 @@ GitHub Environment **`curseforge`** に以下を設定します。2026-11-10 時
 1. Actions → **Publish CurseForge** → **Run workflow** を開き、ブランチを `1.21.1` にします。
 2. 最初は `dry_run=true`（既定値）、`release_type=beta`（既定値）で実行します。build、integration、公開用 JAR の検査、設定済みトークンを使った CurseForge バージョン一覧の GET を確認します。このモードはアップロードしません。GET の成功だけでは対象プロジェクトのアップロード権限や審査状態までは確認できません。
 3. 公開するときは同じブランチで `dry_run=false` にして実行します。リリース種別は `alpha` / `beta` / `release` から選べます。アップロードは `1.21.1` ブランチに限定します。
-4. 実行ごとに選択時のコミットをビルドし、通常 CI と同じ build / integration（本体素材 ID 照合・65 GameTest）を通します。同じ実行で生成・検査した JAR だけをアップロードします。確認モードと公開の間にコミットが進んでいれば、公開時のコミットで再検証されます。
+4. 実行ごとに選択時のコミットをビルドし、通常 CI と同じ build / integration（本体素材 ID 照合・69 GameTest）を通します。同じ実行で生成・検査した JAR だけをアップロードします。確認モードと公開の間にコミットが進んでいれば、公開時のコミットで再検証されます。
 5. Actions の Summary でコミット、ファイル名、SHA-256 と公開ファイル URL を確認します。CurseForge の審査・公開状態を確認してから README や GitHub リリースノートから案内します。
 
 公開ファイルには Minecraft `1.21.1`、NeoForge、Java `21`、必須依存 `singulo` を設定します。`gradle.properties` のバージョンと一致する JAR・変更履歴が必要で、JAR 内の依存関係とテスト用クラスの除外も検査します。次回リリースでは `mod_version` と `docs/curseforge/changelog-<version>.md` を更新してください。
