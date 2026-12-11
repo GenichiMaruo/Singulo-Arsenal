@@ -13,6 +13,7 @@ import io.github.genichimaruo.singuloarsenal.module.ModuleType;
 import io.github.genichimaruo.singuloarsenal.module.Modules;
 import io.github.genichimaruo.singuloarsenal.weapon.AssemblyRailgunItem;
 import io.github.genichimaruo.singuloarsenal.weapon.JetCannonItem;
+import io.github.genichimaruo.singuloarsenal.weapon.RailgunDesign;
 import io.github.genichimaruo.singuloarsenal.weapon.TidalReaverItem;
 import io.github.genichimaruo.singuloarsenal.weapon.Weapons;
 import java.util.List;
@@ -1270,6 +1271,22 @@ public final class ArsenalGameTests {
             throw new IllegalStateException(e);
         }
         h.assertTrue(recipe.getResultItem(h.getLevel().registryAccess()).is(ArsenalItems.ASSEMBLY_RAILGUN.get()), "wrong result");
+        h.succeed();
+    }
+
+    /**
+     * The railgun stays out of JEI until the gunner's design memory has been in the inventory. Singulo's machine recipes are special,
+     * so the recipe book can never hold the gun's recipe; the server keeps the finding as an advancement instead.
+     */
+    @GameTest(template = ARENA)
+    public static void holdingTheGunnerMemoryRevealsTheRailgun(GameTestHelper h) {
+        ServerPlayer player = player(h, 2.5, 2.5);
+        h.assertTrue(h.getLevel().getServer().getAdvancements().get(RailgunDesign.ADVANCEMENT) != null, "the design advancement must load");
+        h.assertTrue(!RailgunDesign.known(player), "a new player must not know the railgun's design");
+        player.getInventory().add(item("android_memory_gunner"));
+        // A real player's menu is synced every tick, which is when the inventory trigger fires.
+        player.inventoryMenu.broadcastChanges();
+        h.assertTrue(RailgunDesign.known(player), "holding the gunner's design memory must reveal the railgun");
         h.succeed();
     }
 

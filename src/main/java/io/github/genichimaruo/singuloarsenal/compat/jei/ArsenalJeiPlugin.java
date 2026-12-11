@@ -2,6 +2,7 @@ package io.github.genichimaruo.singuloarsenal.compat.jei;
 
 import io.github.genichimaruo.singuloarsenal.ArsenalItems;
 import io.github.genichimaruo.singuloarsenal.SinguloArsenal;
+import io.github.genichimaruo.singuloarsenal.client.RailgunClient;
 import java.util.List;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
@@ -19,13 +20,12 @@ import net.neoforged.neoforge.common.NeoForge;
 /**
  * Keeps the railgun a secret until it is earned. Singulo hides the gunner android and her design memory from JEI, and this gun is
  * built from that memory, so neither the gun nor its precision assembler recipe is listed until the player has held the memory once.
- * Picking it up unlocks the recipe (the vanilla recipe toast shows the gun), and from then on JEI shows both. Optional: never loaded without JEI.
+ * The server tells the client when that happens ({@link RailgunClient#designKnown()}), and from then on JEI shows both, in this and
+ * every later session. Optional: never loaded without JEI.
  */
 @JeiPlugin
 public final class ArsenalJeiPlugin implements IModPlugin {
     private static final ResourceLocation UID = SinguloArsenal.id("jei");
-    /** Unlocked by data/singulo_arsenal/advancement/recipes/assembly_railgun.json when the memory enters the inventory. */
-    private static final ResourceLocation RECIPE = SinguloArsenal.id("assembly_railgun");
 
     private static IJeiRuntime runtime;
     /** What JEI is showing now. Every item starts out listed. */
@@ -60,8 +60,8 @@ public final class ArsenalJeiPlugin implements IModPlugin {
     private static void reconcile() {
         var mc = Minecraft.getInstance();
         if (runtime == null) return;
-        // Without a player there is no recipe book to ask; keep it hidden.
-        boolean unlocked = mc.player != null && mc.player.getRecipeBook().contains(RECIPE);
+        // Without a player there is nobody it could have been revealed to; keep it hidden.
+        boolean unlocked = mc.player != null && RailgunClient.designKnown();
         if (unlocked != shown) show(mc, unlocked);
     }
 

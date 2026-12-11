@@ -9,6 +9,7 @@ import io.github.genichimaruo.singuloarsenal.core.Fe;
 import io.github.genichimaruo.singuloarsenal.core.Rules;
 import io.github.genichimaruo.singuloarsenal.net.CarryPayload;
 import io.github.genichimaruo.singuloarsenal.net.FxPayload;
+import io.github.genichimaruo.singuloarsenal.net.RailgunDesignPayload;
 import io.github.genichimaruo.singuloarsenal.weapon.AssemblyRailgunItem;
 import io.github.genichimaruo.singuloarsenal.weapon.RailgunCarry;
 import java.util.HashMap;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -61,13 +63,22 @@ public final class RailgunClient {
     private static final long LONG_AGO = -1_000_000;
     private static long frame;
     private static ClientLevel scene;
+    /** Whether the server says this player has found the gun's design memory. Kept across dimension changes, not servers. */
+    private static boolean designKnown;
 
     private RailgunClient() {}
 
     static void register() {
         CarryPayload.setClientHandler(carry -> CARRYING.put(carry.entity(), carry.carrying()));
+        RailgunDesignPayload.setClientHandler(design -> designKnown = design.known());
         NeoForge.EVENT_BUS.addListener(RailgunClient::tick);
         NeoForge.EVENT_BUS.addListener(RailgunClient::world);
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> designKnown = false);
+    }
+
+    /** Whether the gun may be listed in JEI: once this player has held the gunner's design memory. */
+    public static boolean designKnown() {
+        return designKnown;
     }
 
     /** Called by FxClient for the shot packet. Only where it ended is kept: the light always starts at the muzzle as drawn. */

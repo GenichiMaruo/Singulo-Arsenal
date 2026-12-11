@@ -29,6 +29,7 @@ public final class SinguloArsenal {
         SuitEvents.register();
         Weapons.register();
         io.github.genichimaruo.singuloarsenal.weapon.RailgunCarry.register();
+        io.github.genichimaruo.singuloarsenal.weapon.RailgunDesign.register();
         Mining.register();
         io.github.genichimaruo.singuloarsenal.tool.SquidPickItem.register();
         bus.addListener(SinguloArsenal::payloads);
@@ -43,6 +44,9 @@ public final class SinguloArsenal {
         registrar.playToClient(ScanPayload.TYPE, ScanPayload.CODEC, ScanPayload::handle);
         registrar.playToClient(io.github.genichimaruo.singuloarsenal.net.CarryPayload.TYPE,
                 io.github.genichimaruo.singuloarsenal.net.CarryPayload.CODEC, io.github.genichimaruo.singuloarsenal.net.CarryPayload::handle);
+        registrar.playToClient(io.github.genichimaruo.singuloarsenal.net.RailgunDesignPayload.TYPE,
+                io.github.genichimaruo.singuloarsenal.net.RailgunDesignPayload.CODEC,
+                io.github.genichimaruo.singuloarsenal.net.RailgunDesignPayload::handle);
     }
 
     public static ResourceLocation id(String path) {
