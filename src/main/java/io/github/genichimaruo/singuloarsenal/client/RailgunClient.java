@@ -48,9 +48,10 @@ public final class RailgunClient {
         if (view == null) return null;
         boolean holding = holds(player);
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+        Vec3 land = holding ? landing(player, partial) : Vec3.ZERO;
         return new Snapshot(player.getId(), player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT, holding,
-                view, holding ? target(player, partial).subtract(camera) : Vec3.ZERO,
-                holding ? landing(player, partial).subtract(camera) : Vec3.ZERO, camera, player.tickCount + partial);
+                view, holding ? target(player, partial, land).subtract(camera) : Vec3.ZERO,
+                holding ? land.subtract(camera) : Vec3.ZERO, camera, player.tickCount + partial);
     }
 
     static boolean ready(Player player) {
@@ -86,7 +87,12 @@ public final class RailgunClient {
     private RailgunClient() {}
 
     static void register() {
-        CarryPayload.setClientHandler(carry -> CARRYING.put(carry.entity(), carry.carrying()));
+        CarryPayload.setClientHandler(carry -> {
+            syncScene(Minecraft.getInstance().level);
+            if (scene == null) return;
+            if (carry.carrying()) CARRYING.put(carry.entity(), true);
+            else CARRYING.remove(carry.entity());
+        });
         RailgunDesignPayload.setClientHandler(design -> designKnown = design.known());
         NeoForge.EVENT_BUS.addListener(RailgunClient::tick);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> designKnown = false);
@@ -100,6 +106,7 @@ public final class RailgunClient {
     /** Called by FxClient for the shot packet. Only where it ended is kept: the light always starts at the muzzle as drawn. */
     static void fired(FxPayload fx) {
         var mc = Minecraft.getInstance();
+        syncScene(mc.level);
         if (mc.level == null) return;
         SHOTS.put(fx.entity(), new Shot(fx.b(), mc.level.getGameTime()));
         SHOT_FROM.remove(fx.entity());
@@ -114,17 +121,20 @@ public final class RailgunClient {
         return CARRYING.getOrDefault(player.getId(), false);
     }
 
+    private static void syncScene(ClientLevel level) {
+        if (scene == level) return;
+        TRACKS.clear();
+        CARRYING.clear();
+        SHOTS.clear();
+        MUZZLES.clear();
+        AIM.clear();
+        SHOT_FROM.clear();
+        scene = level;
+    }
+
     private static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
-        if (scene != mc.level) {
-            TRACKS.clear();
-            CARRYING.clear();
-            SHOTS.clear();
-            MUZZLES.clear();
-            AIM.clear();
-            SHOT_FROM.clear();
-            scene = mc.level;
-        }
+        syncScene(mc.level);
         if (mc.level == null) return;
         long now = mc.level.getGameTime();
         for (Player player : mc.level.players()) {
@@ -136,7 +146,12 @@ public final class RailgunClient {
                 TRACKS.put(player.getId(), holding ? new Track(true, now, track.releasedAt) : new Track(false, track.heldSince, now));
             }
         }
-        TRACKS.keySet().removeIf(id -> mc.level.getEntity(id) == null);
+        TRACKS.keySet().removeIf(id -> {
+            if (mc.level.getEntity(id) != null) return false;
+            CARRYING.remove(id);
+            MUZZLES.remove(id);
+            return true;
+        });
         AIM.keySet().removeIf(id -> !TRACKS.containsKey(id));
         for (Player player : mc.level.players()) {
             if (!holds(player)) continue;
@@ -196,9 +211,8 @@ public final class RailgunClient {
     }
 
     /** The point the barrel is turned onto: toward the landing point, at the smoothed distance. */
-    public static Vec3 target(Player player, float partial) {
+    static Vec3 target(Player player, float partial, Vec3 land) {
         Vec3 eye = player.getEyePosition(partial);
-        Vec3 land = landing(player, partial);
         Vec3 direction = land.distanceToSqr(eye) > 1.0E-4 ? land.subtract(eye).normalize() : player.getViewVector(partial);
         float[] aim = AIM.get(player.getId());
         float distance = aim == null ? (float) Math.max(MIN_AIM, land.distanceTo(eye)) : Mth.lerp(partial, aim[0], aim[1]);
