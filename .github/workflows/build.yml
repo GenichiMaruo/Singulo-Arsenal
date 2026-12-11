@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: GenichiMaruo/Singulo
-          ref: a26d684b5abd8064eb311503991ea022c355577d
+          ref: 8428c613098f366d590044d0e642b172c7f7058a
           persist-credentials: false
           path: singulo-source
       - uses: actions/setup-java@v4
