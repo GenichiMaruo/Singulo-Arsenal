@@ -69,7 +69,10 @@ public final class RailgunClient {
     private RailgunClient() {}
 
     static void register() {
-        CarryPayload.setClientHandler(carry -> CARRYING.put(carry.entity(), carry.carrying()));
+        CarryPayload.setClientHandler(carry -> {
+            if (carry.carrying()) CARRYING.put(carry.entity(), true);
+            else CARRYING.remove(carry.entity());
+        });
         RailgunDesignPayload.setClientHandler(design -> designKnown = design.known());
         NeoForge.EVENT_BUS.addListener(RailgunClient::tick);
         NeoForge.EVENT_BUS.addListener(RailgunClient::world);

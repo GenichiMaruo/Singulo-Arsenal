@@ -10,6 +10,7 @@ import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
@@ -29,7 +30,9 @@ public final class ArsenalJeiPlugin implements IModPlugin {
 
     private static IJeiRuntime runtime;
     /** What JEI is showing now. Every item starts out listed. */
-    private static boolean shown;
+    private static boolean itemShown;
+    private static ClientLevel recipeLevel;
+    private static Boolean recipesShown;
     private static boolean listening;
 
     @Override
@@ -40,7 +43,9 @@ public final class ArsenalJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeAvailable(IJeiRuntime available) {
         runtime = available;
-        shown = true;
+        itemShown = true;
+        recipeLevel = null;
+        recipesShown = null;
         if (!listening) {
             NeoForge.EVENT_BUS.addListener(ArsenalJeiPlugin::tick);
             listening = true;
@@ -51,6 +56,8 @@ public final class ArsenalJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeUnavailable() {
         runtime = null;
+        recipeLevel = null;
+        recipesShown = null;
     }
 
     private static void tick(ClientTickEvent.Post event) {
@@ -62,18 +69,22 @@ public final class ArsenalJeiPlugin implements IModPlugin {
         if (runtime == null) return;
         // Without a player there is nobody it could have been revealed to; keep it hidden.
         boolean unlocked = mc.player != null && RailgunClient.designKnown();
-        if (unlocked != shown) show(mc, unlocked);
-    }
-
-    private static void show(Minecraft mc, boolean show) {
-        List<ItemStack> gun = List.of(new ItemStack(ArsenalItems.ASSEMBLY_RAILGUN.get()));
-        if (show) runtime.getIngredientManager().addIngredientsAtRuntime(VanillaTypes.ITEM_STACK, gun);
-        else runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, gun);
-        // The recipe also shows up under the uses of its other ingredients, so it is hidden as well, not just the gun. It lives in
-        // Singulo's precision assembler category; every category is searched so a renamed one cannot leak it.
-        if (mc.level != null) runtime.getRecipeManager().createRecipeCategoryLookup().includeHidden().get()
-                .forEach(category -> toggle(category.getRecipeType(), show, mc));
-        shown = show;
+        if (unlocked != itemShown) {
+            List<ItemStack> gun = List.of(new ItemStack(ArsenalItems.ASSEMBLY_RAILGUN.get()));
+            if (unlocked) runtime.getIngredientManager().addIngredientsAtRuntime(VanillaTypes.ITEM_STACK, gun);
+            else runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, gun);
+            itemShown = unlocked;
+        }
+        // Runtime setup may precede the world. Revisit the recipe as soon as a world is available.
+        if (recipeLevel != mc.level) {
+            recipeLevel = mc.level;
+            recipesShown = null;
+        }
+        if (recipeLevel != null && (recipesShown == null || recipesShown != unlocked)) {
+            runtime.getRecipeManager().createRecipeCategoryLookup().includeHidden().get()
+                    .forEach(category -> toggle(category.getRecipeType(), unlocked, mc));
+            recipesShown = unlocked;
+        }
     }
 
     private static <T> void toggle(RecipeType<T> type, boolean show, Minecraft mc) {

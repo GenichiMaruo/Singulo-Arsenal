@@ -39,15 +39,15 @@ public final class RailgunCarry {
         var payload = new CarryPayload(player.getId(), carrying);
         // GameTest and other fake players have no negotiated channel.
         for (ServerPlayer viewer : player.serverLevel().players()) {
-            if (viewer.connection.hasChannel(CarryPayload.TYPE)) PacketDistributor.sendToPlayer(viewer, payload);
+            if (viewer.connection != null && viewer.connection.hasChannel(CarryPayload.TYPE)) PacketDistributor.sendToPlayer(viewer, payload);
         }
     }
 
     /** A player coming into view brings their current state with them. */
     private static void startTracking(PlayerEvent.StartTracking event) {
         if (event.getTarget() instanceof ServerPlayer target && event.getEntity() instanceof ServerPlayer viewer
-                && viewer.connection.hasChannel(CarryPayload.TYPE) && carrying(target)) {
-            PacketDistributor.sendToPlayer(viewer, new CarryPayload(target.getId(), true));
+                && viewer.connection != null && viewer.connection.hasChannel(CarryPayload.TYPE)) {
+            PacketDistributor.sendToPlayer(viewer, new CarryPayload(target.getId(), carrying(target)));
         }
     }
 
