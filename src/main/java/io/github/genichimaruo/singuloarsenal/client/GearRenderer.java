@@ -5,6 +5,12 @@ import com.mojang.math.Axis;
 import io.github.genichimaruo.singuloarsenal.armor.SuitItem;
 import io.github.genichimaruo.singuloarsenal.client.art.Canvas;
 import io.github.genichimaruo.singuloarsenal.client.art.MachineArt;
+import io.github.genichimaruo.singuloarsenal.client.art.RailgunArt;
+import io.github.genichimaruo.singuloarsenal.weapon.AssemblyRailgunItem;
+import net.minecraft.util.Mth;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import io.github.genichimaruo.singuloarsenal.client.art.SuitArt;
 import io.github.genichimaruo.singuloarsenal.client.art.SuitArt.Piece;
 import io.github.genichimaruo.singuloarsenal.client.art.ToolArt;
@@ -78,6 +84,10 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
         boolean using = owner != null && owner.isUsingItem() && owner.getUseItem().getItem() == stack.getItem();
         int ticks = using ? owner.getTicksUsingItem() : 0;
         boolean world = context != ItemDisplayContext.GUI;
+        if (stack.getItem() instanceof AssemblyRailgunItem) {
+            drawRailgun(pose, buffers, t, light, owner, partial, context);
+            return;
+        }
         if (owner != null && !(stack.getItem() instanceof JetCannonItem)) seatInHand(pose, stack);
         long now = Minecraft.getInstance().level == null ? 0 : Minecraft.getInstance().level.getGameTime();
         float reload = world ? Weapons.reloadProgress(stack, now, partial) : -1;
@@ -139,6 +149,70 @@ public final class GearRenderer extends BlockEntityWithoutLevelRenderer {
                 FirstPersonHands.drawCannon(owner, pose, buffers, light, context, reload);
             }
         }
+    }
+
+    /** The railgun's pixels (+X muzzle, +Y down) in the cannon's display frame (+Y muzzle, +Z up). */
+    private static final Quaternionf RAIL_TO_DISPLAY = new Quaternionf().setFromNormalized(new Matrix3f(0, 1, 0, 0, 0, -1, -1, 0, 0));
+
+    /**
+     * A player's own railgun in third person is drawn by {@link RailgunLayer}, which also flies its parts between back and hands. In
+     * first person the parts arrive from off screen. Everywhere else the gun is shown assembled and at rest.
+     */
+    private static void drawRailgun(PoseStack pose, MultiBufferSource buffers, float t, int light, Player owner, float partial, ItemDisplayContext context) {
+        if (owner != null && !context.firstPerson()) return;
+        RailgunClient.View view = owner == null ? null : RailgunClient.view(owner, partial);
+        pose.mulPose(RAIL_TO_DISPLAY);
+        boolean held = owner != null || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+        if (view == null) {
+            // In a hand the grip sits in the fist; on display the gun is centred.
+            if (held) pose.translate(-RailgunArt.GRIP_X, -RailgunArt.GRIP_Y, 0);
+            else pose.translate(-0.25F, -0.2F, 0);
+            Matrix4f hand = new Matrix4f(pose.last().pose());
+            RailgunArt.draw(pose, buffers, light, null, null, hand, false, RailgunArt.HELD, 0, t, 0.9F);
+            return;
+        }
+        // The barrel's axis through the fist, turned there onto the aim point so the light leaves the muzzle along the barrel.
+        pose.translate(0, -RailgunArt.GRIP_Y, 0);
+        RailgunClient.aimAt(pose, RailgunClient.target(owner, partial), true);
+        // Where the gun would be without the kick: the shot's light starts there.
+        Matrix4f rest = new Matrix4f(pose.last().pose()).translate(-RailgunArt.GRIP_X, 0, 0);
+        firstPersonMotion(pose, view, t);
+        pose.translate(-RailgunArt.GRIP_X, 0, 0);
+        Matrix4f hand = new Matrix4f(pose.last().pose());
+        RailgunArt.draw(pose, buffers, light, null, null, hand, false, view.phase(), view.t(), t, view.glow());
+        RailgunClient.drawFirstPerson(owner, hand, rest, buffers, view, partial);
+    }
+
+    /**
+     * How the gun moves in first person, about its grip, in gun pixels (+X muzzle, +Y down). It is raised into view from below as
+     * its parts arrive, gives a small jolt as the last one locks, trembles harder as the charge builds, and kicks back when it fires.
+     */
+    private static void firstPersonMotion(PoseStack pose, RailgunClient.View view, float age) {
+        float t = view.t();
+        switch (view.phase()) {
+            case RailgunArt.ASSEMBLE -> {
+                float up = ease(t / 10);
+                pose.translate(0, 9 * (1 - up), 0);
+                pose.mulPose(Axis.ZP.rotationDegrees(35 * (1 - up)));
+                float jolt = t >= RailgunArt.LAST_LOCK ? Mth.sin(Math.min(1, (t - RailgunArt.LAST_LOCK) / 4) * Mth.PI) : 0;
+                pose.translate(-0.9F * jolt, 0.25F * jolt, 0);
+            }
+            case RailgunArt.CHARGE -> {
+                float shake = 0.18F * Rules.railCharge(t) * Rules.railCharge(t);
+                pose.translate(shake * Mth.sin(age * 9.1F), shake * Mth.cos(age * 11.3F), 0);
+            }
+            case RailgunArt.FIRE -> {
+                float kick = t < 1.5F ? t / 1.5F : Math.max(0, 1 - (t - 1.5F) / 8);
+                pose.translate(-3.5F * kick, 0, 0);
+                pose.mulPose(Axis.ZP.rotationDegrees(-9 * kick));
+            }
+            default -> {}
+        }
+    }
+
+    private static float ease(float x) {
+        x = Mth.clamp(x, 0, 1);
+        return x * x * (3 - 2 * x);
     }
 
     /** Display contexts describe the physical arm, not MAIN_HAND/OFF_HAND. */

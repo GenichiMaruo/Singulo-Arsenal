@@ -8,8 +8,34 @@ group = mod_group_id
 base { archivesName = mod_name }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-repositories { mavenCentral() }
+repositories {
+    mavenCentral {
+        content {
+            excludeGroup 'mezz.jei'
+            excludeGroup 'net.mezzdev.config'
+        }
+    }
+    // JEI, for the optional plugin that keeps the railgun hidden until it is earned.
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com'
+        content {
+            includeGroup 'mezz.jei'
+            includeGroup 'net.mezzdev.config'
+        }
+    }
+}
+// Runtime-only mods for development runs. Kept out of the published JAR's metadata.
+configurations {
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+}
 dependencies {
+    // JEI is optional: compiled against its API only, and the plugin class is never loaded without it.
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    // Development runs only (not in the published JAR), so the hidden recipe can be checked in JEI.
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     testImplementation 'org.joml:joml:1.10.5'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
@@ -36,7 +62,7 @@ if (providers.gradleProperty('singuloJar').isPresent()) {
 def requireSingulo = tasks.register('requireSingulo') {
     doLast {
         if (!providers.gradleProperty('singuloJar').isPresent()) {
-            throw new GradleException('Starting the addon requires -PsinguloJar=/absolute/path/to/Singulo-0.26.0-1.21.1N.jar')
+            throw new GradleException('Starting the addon requires -PsinguloJar=/absolute/path/to/Singulo-0.27.0-1.21.1N.jar')
         }
     }
 }
@@ -97,8 +123,8 @@ tasks.named('runGameTestServer') {
     doFirst { delete layout.buildDirectory.file('gametest/logs/latest.log') }
     doLast {
         def log = layout.buildDirectory.file('gametest/logs/latest.log').get().asFile
-        if (!log.isFile() || !log.text.contains('All 65 required tests passed')) {
-            throw new GradleException('Expected all 65 required Arsenal GameTests to pass. Inspect the GameTest server log.')
+        if (!log.isFile() || !log.text.contains('All 69 required tests passed')) {
+            throw new GradleException('Expected all 69 required Arsenal GameTests to pass. Inspect the GameTest server log.')
         }
     }
 }
