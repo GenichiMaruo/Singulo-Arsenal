@@ -6,7 +6,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ArsenalNetwork {
-    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(SinguloArsenal.id("main"), () -> "2", "2"::equals, "2"::equals);
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(SinguloArsenal.id("main"), () -> "3", "3"::equals, "3"::equals);
     private ArsenalNetwork() {}
     public static void register() {
         CHANNEL.messageBuilder(AbilityPayload.class, 0, NetworkDirection.PLAY_TO_SERVER)
@@ -21,5 +21,11 @@ public final class ArsenalNetwork {
         CHANNEL.messageBuilder(ScanPayload.class, 3, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ScanPayload::encode).decoder(ScanPayload::decode)
                 .consumerMainThread(ScanPayload::handle).add();
+        CHANNEL.messageBuilder(CarryPayload.class, 4, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(CarryPayload::encode).decoder(CarryPayload::decode)
+                .consumerMainThread(CarryPayload::handle).add();
+        CHANNEL.messageBuilder(RailgunDesignPayload.class, 5, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RailgunDesignPayload::encode).decoder(RailgunDesignPayload::decode)
+                .consumerMainThread(RailgunDesignPayload::handle).add();
     }
 }

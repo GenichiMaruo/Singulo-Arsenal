@@ -29,6 +29,7 @@ public final class Canvas {
     private static final int MATERIAL_SIZE = 32;
     private static final int FINE_SIZE = 64;
     private static final ResourceLocation FINE = SinguloArsenal.id("textures/misc/material_fine.png");
+    private static final RenderType FINE_SOLID = RenderType.entityCutoutNoCull(FINE);
 
     public final PoseStack pose;
     /** Game time in ticks, for animation. */
@@ -77,7 +78,17 @@ public final class Canvas {
 
     /** Weapons: two texels per model pixel, a half-pixel bevel and a vertical gradient, because weapons are seen up close. */
     public static void drawFine(PoseStack pose, MultiBufferSource buffers, float t, int light, int overlay, boolean billboard, Consumer<Canvas> art) {
-        run(new Canvas(pose, t, light, overlay, true, 0.5F, 2, FINE_SIZE, true, billboard), buffers, RenderType.entityCutoutNoCull(FINE), art);
+        run(new Canvas(pose, t, light, overlay, true, 0.5F, 2, FINE_SIZE, true, billboard), buffers, FINE_SOLID, art);
+    }
+
+    /**
+     * Draws what {@link #drawFine} has queued in a shared buffer source, and nothing else: another mod drawing in the same stage
+     * may have geometry queued there that it means to draw later, under its own state.
+     */
+    public static void endFine(MultiBufferSource.BufferSource buffers) {
+        buffers.endBatch(FINE_SOLID);
+        buffers.endBatch(LIT);
+        buffers.endBatch(ArsenalRenderTypes.GLOW);
     }
 
     private static void run(Canvas canvas, MultiBufferSource buffers, RenderType solid, Consumer<Canvas> art) {

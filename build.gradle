@@ -3,6 +3,14 @@ plugins {
     id 'net.neoforged.moddev.legacyforge' version '2.0.148'
 }
 
+repositories {
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'mezz.jei' }
+    }
+}
+
 def selectedLoader = providers.gradleProperty('loader').getOrElse('neoforge')
 if (!(selectedLoader in ['forge', 'neoforge'])) throw new GradleException('Use -Ploader=forge or -Ploader=neoforge')
 def selectedSuffix = selectedLoader == 'forge' ? 'F' : 'N'
@@ -68,8 +76,8 @@ tasks.named('runGameTestServer') {
     doFirst { delete layout.buildDirectory.file('gametest/logs/latest.log') }
     doLast {
         def log = layout.buildDirectory.file('gametest/logs/latest.log').get().asFile
-        if (!log.isFile() || !log.text.contains('All 66 required tests passed')) {
-            throw new GradleException('Expected all 66 required Arsenal GameTests to pass. Inspect the GameTest server log.')
+        if (!log.isFile() || !log.text.contains('All 70 required tests passed')) {
+            throw new GradleException('Expected all 70 required Arsenal GameTests to pass. Inspect the GameTest server log.')
         }
     }
 }
@@ -99,6 +107,9 @@ tasks.register('offlineTest', Exec) {
 tasks.named('check') { dependsOn 'offlineTest' }
 mixin { add sourceSets.main, 'singulo_arsenal.refmap.json'; config 'singulo_arsenal.mixins.json' }
 dependencies {
+    // Optional client plugin; the production JAR runs without JEI.
+    modCompileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    modCompileOnly "mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}"
     testImplementation 'org.joml:joml:1.10.5'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'

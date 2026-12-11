@@ -4,8 +4,6 @@ import net.minecraft.util.Mth;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import io.github.genichimaruo.singuloarsenal.armor.ArmorSet;
-import io.github.genichimaruo.singuloarsenal.armor.SuitEvents;
 import io.github.genichimaruo.singuloarsenal.client.art.ArsenalRenderTypes;
 import io.github.genichimaruo.singuloarsenal.client.art.Canvas;
 import io.github.genichimaruo.singuloarsenal.core.Rules;
@@ -24,7 +22,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.ClipContext;
@@ -44,7 +41,7 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.common.MinecraftForge;
 
-/** Everything drawn in the world rather than on a body: impact rings, jets, the tidal focus, the SQUID overlay, spaghettification. */
+/** Everything drawn in the world rather than on a body: impact rings, jets, the tidal focus, the SQUID pick's scan, spaghettification. */
 final class FxClient {
     private record Fx(FxPayload data, long born) {}
     private record Stretch(float held, long heldUntil, long shearBorn, float shear) {}
@@ -104,6 +101,10 @@ final class FxClient {
             }
             return;
         }
+        if (fx.kind() == FxPayload.RAIL) {
+            RailgunClient.fired(fx);
+            return;
+        }
         if (ACTIVE.size() >= 64) ACTIVE.remove(0);
         ACTIVE.add(new Fx(fx, now));
     }
@@ -134,11 +135,19 @@ final class FxClient {
 
     // ---- spaghettification ---------------------------------------------------------------------------------------
 
+    /**
+     * The poses pushed for stretched bodies, innermost first. Only a stretched body gets a push, and a Post pops only a push of ours
+     * that is still on top. A render cancelled after this listener ran fires no Post: its push comes off at the next body's Post,
+     * because the level's pose stack must be empty after its entities or the game stops with "Pose stack not empty".
+     */
+    private static final java.util.ArrayDeque<PoseStack.Pose> STRETCHED = new java.util.ArrayDeque<>();
+
     private static void stretchBegin(RenderLivingEvent.Pre<?, ?> event) {
         Stretch stretch = STRETCHES.get(event.getEntity().getId());
+        if (stretch == null || scene == null) return;
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
-        if (stretch == null || scene == null) return;
+        STRETCHED.push(pose.last());
         float time = scene.getGameTime() + event.getPartialTick();
         // Both kinds of stretch let go gradually: a body does not snap back to its own shape.
         float fade = stretch.shearBorn == 0 ? 0 : Rules.relaxing(time - stretch.shearBorn, Rules.STRETCH_RELAX_TICKS);
@@ -149,16 +158,31 @@ final class FxClient {
     }
 
     private static void stretchEnd(RenderLivingEvent.Post<?, ?> event) {
-        event.getPoseStack().popPose();
+        PoseStack pose = event.getPoseStack();
+        if (!STRETCHED.isEmpty() && STRETCHED.peek() == pose.last()) {
+            STRETCHED.pop();
+            pose.popPose();
+        }
     }
 
     // ---- gravitational lensing -----------------------------------------------------------------------------------------
 
-    /** True while the world is being drawn: the paper doll in the inventory also draws held weapons, but not anywhere in the world. */
+    /**
+     * True while the world is being drawn, from the sky to the end of the level. Bodies and items drawn outside it (the inventory's
+     * paper doll, another mod's GUI scene) are in GUI space, where world directions mean nothing. The first-person hand comes after.
+     */
     private static boolean inLevel;
 
+    static boolean inLevel() {
+        return inLevel;
+    }
+
     private static void lenses(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) inLevel = true;
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            inLevel = true;
+            // No body is being drawn between frames, so anything left here was never popped.
+            STRETCHED.clear();
+        }
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
         inLevel = false;
         var mc = Minecraft.getInstance();
@@ -218,7 +242,6 @@ final class FxClient {
         }
         buffers.endBatch(ArsenalRenderTypes.GLOW);
         drawWorldJets(pose, buffers, mc, partial, camera);
-        drawSquid(pose, buffers, mc, partial);
         drawScan(pose, buffers, mc, partial);
         pose.popPose();
         frame++;
@@ -342,9 +365,8 @@ final class FxClient {
     static void aimCannon(Player owner, PoseStack pose, ItemDisplayContext context, float partial) {
         // A shadow pass uses the light camera, not the main view used by this aim conversion.
         if (ShaderCompat.shadowPass()) return;
+        if (!context.firstPerson() && !inLevel) return;
         var mc = Minecraft.getInstance();
-        // The inventory's paper doll is drawn in GUI space, where world directions mean nothing.
-        if (!context.firstPerson() && mc.screen instanceof net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen) return;
         Vec3 eye = owner.getEyePosition(partial);
         Vec3 look = owner.getViewVector(partial);
         boolean firing = JetCannonItem.jetAge(owner.getMainHandItem(), owner.level().getGameTime(), partial) >= 0;
@@ -370,6 +392,8 @@ final class FxClient {
         Vector3f tip = new Matrix4f(pose.last().pose()).transformPosition(0, (float) WeaponArt.CANNON_MUZZLE, 0, new Vector3f());
         var mc = Minecraft.getInstance();
         if (!context.firstPerson()) {
+            // A paper doll's muzzle is a point in GUI space, not in the world.
+            if (!inLevel) return;
             Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
             RenderSpace.worldToPose().invert().transformPosition(tip);
             MUZZLES.put(owner.getId(), new Muzzle(camera.add(tip.x, tip.y, tip.z), frame));
@@ -508,7 +532,7 @@ final class FxClient {
                 pose.popPose();
             }
         }
-        if (any) buffers.endBatch();
+        if (any) Canvas.endFine(buffers);
     }
 
     private static void drawHoles(PoseStack pose, MultiBufferSource.BufferSource buffers, Minecraft mc, float partial) {
@@ -564,30 +588,6 @@ final class FxClient {
         VertexConsumer xray = buffers.getBuffer(ArsenalRenderTypes.XRAY);
         for (var pos : scanned) {
             if (!mc.level.getBlockState(pos).isAir()) Canvas.glowCube(pose, xray, Vec3.atCenterOf(pos), 0.5, 0x7CE8FF, alpha);
-        }
-        buffers.endBatch(ArsenalRenderTypes.XRAY);
-    }
-
-    /** SQUID magnetometer: thin brackets on hostile things through walls, only for the wearer. */
-    /** Twelve thin edges round a body: a marker with depth, unlike a flat circle. */
-    private static void bracket(PoseStack pose, VertexConsumer out, AABB box, float alpha) {
-        double[] xs = {box.minX, box.maxX}, ys = {box.minY, box.maxY}, zs = {box.minZ, box.maxZ};
-        for (double y : ys) for (double z : zs) Canvas.tube(pose, out, new Vec3(xs[0], y, z), new Vec3(xs[1], y, z), 0.018, 0x7CE8FF, alpha);
-        for (double x : xs) for (double z : zs) Canvas.tube(pose, out, new Vec3(x, ys[0], z), new Vec3(x, ys[1], z), 0.018, 0x7CE8FF, alpha);
-        for (double x : xs) for (double y : ys) Canvas.tube(pose, out, new Vec3(x, y, zs[0]), new Vec3(x, y, zs[1]), 0.018, 0x7CE8FF, alpha);
-    }
-
-    private static void drawSquid(PoseStack pose, MultiBufferSource.BufferSource buffers, Minecraft mc, float partial) {
-        if (!SuitEvents.wearing(mc.player, EquipmentSlot.HEAD, ArmorSet.MEISSNER)) return;
-        VertexConsumer xray = buffers.getBuffer(ArsenalRenderTypes.XRAY);
-        Vec3 eye = mc.player.getEyePosition(partial);
-        for (LivingEntity target : mc.level.getEntitiesOfClass(LivingEntity.class, mc.player.getBoundingBox().inflate(Rules.SQUID_RANGE),
-                e -> e instanceof Enemy && e.isAlive())) {
-            Vec3 center = target.getPosition(partial).add(0, target.getBbHeight() / 2, 0);
-            double distance = center.distanceTo(eye);
-            if (distance > Rules.SQUID_RANGE) continue;
-            float alpha = (float) (0.75 * (1 - distance / Rules.SQUID_RANGE) + 0.2);
-            bracket(pose, xray, target.getBoundingBox().move(target.getPosition(partial).subtract(target.position())).inflate(0.1), alpha);
         }
         buffers.endBatch(ArsenalRenderTypes.XRAY);
     }
