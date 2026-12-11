@@ -22,7 +22,7 @@ public final class ArsenalRenderTypes extends RenderType {
                     .setWriteMaskState(COLOR_DEPTH_WRITE).setTransparencyState(NO_TRANSPARENCY)
                     .setCullState(NO_CULL).createCompositeState(false));
 
-    /** Used only for the Meissner helmet's SQUID markers, which are meant to show through walls. */
+    /** Used only for the SQUID pick's scan, which is meant to show ore through rock. */
     public static final RenderType XRAY = create("singulo_arsenal_xray", DefaultVertexFormat.POSITION_COLOR,
             VertexFormat.Mode.QUADS, 8192, false, false,
             CompositeState.builder().setShaderState(RENDERTYPE_LIGHTNING_SHADER)

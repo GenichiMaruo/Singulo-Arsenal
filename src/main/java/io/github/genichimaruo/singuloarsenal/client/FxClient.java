@@ -2,8 +2,6 @@ package io.github.genichimaruo.singuloarsenal.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import io.github.genichimaruo.singuloarsenal.armor.ArmorSet;
-import io.github.genichimaruo.singuloarsenal.armor.SuitEvents;
 import io.github.genichimaruo.singuloarsenal.client.art.ArsenalRenderTypes;
 import io.github.genichimaruo.singuloarsenal.client.art.Canvas;
 import io.github.genichimaruo.singuloarsenal.core.Rules;
@@ -22,7 +20,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.ClipContext;
@@ -42,7 +39,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** Everything drawn in the world rather than on a body: impact rings, jets, the tidal focus, the SQUID overlay, spaghettification. */
+/** Everything drawn in the world rather than on a body: impact rings, jets, the tidal focus, the SQUID pick's scan, spaghettification. */
 final class FxClient {
     private record Fx(FxPayload data, long born) {}
     private record Stretch(float held, long heldUntil, long shearBorn, float shear) {}
@@ -219,7 +216,6 @@ final class FxClient {
         }
         buffers.endBatch(ArsenalRenderTypes.GLOW);
         drawWorldJets(pose, buffers, mc, partial, camera);
-        drawSquid(pose, buffers, mc, partial);
         drawScan(pose, buffers, mc, partial);
         pose.popPose();
         frame++;
@@ -565,30 +561,6 @@ final class FxClient {
         VertexConsumer xray = buffers.getBuffer(ArsenalRenderTypes.XRAY);
         for (var pos : scanned) {
             if (!mc.level.getBlockState(pos).isAir()) Canvas.glowCube(pose, xray, Vec3.atCenterOf(pos), 0.5, 0x7CE8FF, alpha);
-        }
-        buffers.endBatch(ArsenalRenderTypes.XRAY);
-    }
-
-    /** SQUID magnetometer: thin brackets on hostile things through walls, only for the wearer. */
-    /** Twelve thin edges round a body: a marker with depth, unlike a flat circle. */
-    private static void bracket(PoseStack pose, VertexConsumer out, AABB box, float alpha) {
-        double[] xs = {box.minX, box.maxX}, ys = {box.minY, box.maxY}, zs = {box.minZ, box.maxZ};
-        for (double y : ys) for (double z : zs) Canvas.tube(pose, out, new Vec3(xs[0], y, z), new Vec3(xs[1], y, z), 0.018, 0x7CE8FF, alpha);
-        for (double x : xs) for (double z : zs) Canvas.tube(pose, out, new Vec3(x, ys[0], z), new Vec3(x, ys[1], z), 0.018, 0x7CE8FF, alpha);
-        for (double x : xs) for (double y : ys) Canvas.tube(pose, out, new Vec3(x, y, zs[0]), new Vec3(x, y, zs[1]), 0.018, 0x7CE8FF, alpha);
-    }
-
-    private static void drawSquid(PoseStack pose, MultiBufferSource.BufferSource buffers, Minecraft mc, float partial) {
-        if (!SuitEvents.wearing(mc.player, EquipmentSlot.HEAD, ArmorSet.MEISSNER)) return;
-        VertexConsumer xray = buffers.getBuffer(ArsenalRenderTypes.XRAY);
-        Vec3 eye = mc.player.getEyePosition(partial);
-        for (LivingEntity target : mc.level.getEntitiesOfClass(LivingEntity.class, mc.player.getBoundingBox().inflate(Rules.SQUID_RANGE),
-                e -> e instanceof Enemy && e.isAlive())) {
-            Vec3 center = target.getPosition(partial).add(0, target.getBbHeight() / 2, 0);
-            double distance = center.distanceTo(eye);
-            if (distance > Rules.SQUID_RANGE) continue;
-            float alpha = (float) (0.75 * (1 - distance / Rules.SQUID_RANGE) + 0.2);
-            bracket(pose, xray, target.getBoundingBox().move(target.getPosition(partial).subtract(target.position())).inflate(0.1), alpha);
         }
         buffers.endBatch(ArsenalRenderTypes.XRAY);
     }
