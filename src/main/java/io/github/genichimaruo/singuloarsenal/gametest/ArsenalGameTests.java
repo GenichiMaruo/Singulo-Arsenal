@@ -1378,18 +1378,29 @@ public final class ArsenalGameTests {
         Zombie first = target(h, 2.5, 3.0);
         Zombie second = target(h, 2.5, 4.2);
         Zombie rear = target(h, 2.5, 0.4);
-        h.assertTrue(AssemblyRailgunItem.fire(gun, p, h.getLevel()) == 2, "the shot must pierce both targets in line");
-        near(h, 100 - first.getHealth(), Rules.RAIL_DAMAGE, "first target");
-        near(h, 100 - second.getHealth(), Rules.RAIL_DAMAGE, "second target");
-        h.assertTrue(rear.getHealth() == 100 && p.getHealth() == p.getMaxHealth(), "nothing behind the muzzle may be hurt");
-        h.assertTrue(Fe.stored(gun) == Rules.RAIL_CAPACITY - Rules.RAIL_SHOT_FE, "one shot's energy");
-        h.assertTrue(p.getCooldowns().isOnCooldown(gun.getItem()), "the gun must cool down after a shot");
-        h.setBlock(2, 2, 2, Blocks.IRON_BLOCK);
-        h.setBlock(2, 3, 2, Blocks.IRON_BLOCK);
-        float before = second.getHealth();
-        AssemblyRailgunItem.fire(gun, p, h.getLevel());
-        h.assertTrue(second.getHealth() == before, "the shot passed through a wall");
-        h.succeed();
+        // Freshly forced LegacyForge test chunks may not expose entities until the next server update.
+        java.util.function.BooleanSupplier visible = () -> {
+            Vec3 eye = p.getEyePosition();
+            Vec3 end = h.getLevel().clip(new net.minecraft.world.level.ClipContext(eye,
+                    eye.add(p.getLookAngle().normalize().scale(Rules.RAIL_RANGE)),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getLocation();
+            var candidates = ArsenalDamage.along(p, eye, end, Rules.RAIL_RADIUS);
+            return candidates.contains(first) && candidates.contains(second);
+        };
+        whenCombatReady(h, visible, () -> {
+            h.assertTrue(AssemblyRailgunItem.fire(gun, p, h.getLevel()) == 2, "the shot must pierce both targets in line");
+            near(h, 100 - first.getHealth(), Rules.RAIL_DAMAGE, "first target");
+            near(h, 100 - second.getHealth(), Rules.RAIL_DAMAGE, "second target");
+            h.assertTrue(rear.getHealth() == 100 && p.getHealth() == p.getMaxHealth(), "nothing behind the muzzle may be hurt");
+            h.assertTrue(Fe.stored(gun) == Rules.RAIL_CAPACITY - Rules.RAIL_SHOT_FE, "one shot's energy");
+            h.assertTrue(p.getCooldowns().isOnCooldown(gun.getItem()), "the gun must cool down after a shot");
+            h.setBlock(2, 2, 2, Blocks.IRON_BLOCK);
+            h.setBlock(2, 3, 2, Blocks.IRON_BLOCK);
+            float before = second.getHealth();
+            h.assertTrue(AssemblyRailgunItem.fire(gun, p, h.getLevel()) == 0, "the blocked shot must find no targets");
+            h.assertTrue(second.getHealth() == before, "the shot passed through a wall");
+        }, first, second, rear);
     }
 
     /** Read through Singulo's MachineRecipe by reflection, with no production dependency on its classes. */
