@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: GenichiMaruo/Singulo
-          ref: 7d2cdabd2a270670eefb0efd0bda9e92b3ccec9f
+          ref: 4b73a557fa28efa72490a1c2db8ef960d96a46b6
           persist-credentials: false
           path: singulo-source
       - uses: actions/setup-java@v4
@@ -50,16 +50,16 @@ jobs:
             fi
           done
           exit 1
-      # Before 0.27.0 is published, build this immutable Core revision. Once the files are
+      # Before 0.28.0 is published, build this immutable Core revision. Once the files are
       # public, switch to their hash-verified published JARs without skipping integration.
-      - name: Build the pinned Singulo 0.27.0 candidate
+      - name: Build the pinned Singulo 0.28.0 candidate
         working-directory: singulo-source
         env:
           CORE_LOADER: ${{ matrix.loader }}
           CORE_SUFFIX: ${{ matrix.suffix }}
         run: |
           bash ./gradlew --no-daemon --max-workers=4 -Ploader="$CORE_LOADER" assemble -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64
-          jar="Singulo-0.27.0-1.20.1${CORE_SUFFIX}.jar"
+          jar="Singulo-0.28.0-1.20.1${CORE_SUFFIX}.jar"
           candidate="build/$CORE_LOADER/libs/$jar"
           test -s "$candidate"
           mkdir -p "$GITHUB_WORKSPACE/build/integration"
@@ -69,7 +69,7 @@ jobs:
       - name: Build and run all Arsenal GameTests
         env:
           SINGULO_SOURCE: ${{ github.workspace }}/singulo-source
-        run: ./gradlew --no-daemon --max-workers=4 build runGameTestServer -Ploader=${{ matrix.loader }} -PsinguloJar="$GITHUB_WORKSPACE/build/integration/Singulo-0.27.0-1.20.1${{ matrix.suffix }}.jar"
+        run: ./gradlew --no-daemon --max-workers=4 build runGameTestServer -Ploader=${{ matrix.loader }} -PsinguloJar="$GITHUB_WORKSPACE/build/integration/Singulo-0.28.0-1.20.1${{ matrix.suffix }}.jar"
       - name: Test release validation
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Validate release JAR and changelog
