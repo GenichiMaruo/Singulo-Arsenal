@@ -1,8 +1,12 @@
 # Singulo Arsenal
 
+## 0.4.1 compatibility update
+
+Arsenal 0.4.1 requires Singulo 0.28.x for the same Minecraft version and loader. Use Arsenal 0.4.0 with Singulo 0.27.x.
+
 ## 0.4.0
 
-Minecraft 1.21.1 / NeoForge: Arsenal 0.4.0 requires the matching Singulo 0.27.x build. Until 0.4.0 is released, use the stable combination below.
+Minecraft 1.21.1 / NeoForge: Arsenal 0.4.0 requires the matching Singulo 0.27.x build.
 
 Adds a hidden weapon. It stays out of the creative tab and JEI until you find what it is built from; picking that up unlocks its recipe.
 

@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: GenichiMaruo/Singulo
-          ref: 51c75531b8c22769261e0d02b921b6a52efdfbfb
+          ref: a0278978c24ba71eaa477514f53918f9c44f5621
           path: singulo-source
       - uses: actions/setup-java@v4
         with:
@@ -79,13 +79,13 @@ jobs:
             fi
           done
           exit 1
-      # Singulo 0.27.0 is not published yet. Pin its candidate source for PR integration.
+      # Singulo 0.28.0 is not published yet. Pin its candidate source for PR integration.
       # Switch back to the SHA-256-verified public JAR once the final core is released.
-      - name: Build the pinned Singulo 0.27.0 integration JAR
+      - name: Build the pinned Singulo 0.28.0 integration JAR
         working-directory: singulo-source
         run: |
           bash ./gradlew --no-daemon --max-workers=4 jar
-          jar=build/libs/Singulo-0.27.0-1.21.1N.jar
+          jar=build/libs/Singulo-0.28.0-1.21.1N.jar
           test -s "$jar"
           git rev-parse HEAD
           sha256sum "$jar"
@@ -96,7 +96,7 @@ jobs:
           SINGULO_SOURCE: ${{ github.workspace }}/singulo-source
         run: python3 tools/check.py
       - name: Run armor GameTests with Singulo
-        run: ./gradlew --no-daemon --max-workers=4 runGameTestServer -PsinguloJar="$GITHUB_WORKSPACE/build/integration/Singulo-0.27.0-1.21.1N.jar"
+        run: ./gradlew --no-daemon --max-workers=4 runGameTestServer -PsinguloJar="$GITHUB_WORKSPACE/build/integration/Singulo-0.28.0-1.21.1N.jar"
       - name: Save integration logs
         if: always()
         uses: actions/upload-artifact@v4
