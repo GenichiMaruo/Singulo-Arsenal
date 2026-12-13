@@ -1,10 +1,10 @@
 # Minecraft 26.1.2 release branch
 
-The 0.4.0 candidate targets `Singulo-Arsenal-0.4.0-26.1.2N.jar` for NeoForge, Java 25, with Singulo 0.27.x for the same Minecraft version. Existing 1.21.1/1.20.1 branches are unchanged.
+The 0.4.1 candidate targets `Singulo-Arsenal-0.4.1-26.1.2N.jar` for NeoForge, Java 25, with Singulo 0.28.x for the same Minecraft version.
 
 Use `.github/workflows/publish-curseforge.yml` on `26.1.2`: first `dry_run=true`, then one authorized `dry_run=false` run after reviewing the same-commit build/integration result and existing CurseForge files. The workflow rebuilds and tests its exact commit, then uploads only that run's validated artifact. Record the SHA-256 and returned file ID; an uncertain upload must be investigated, never automatically retried. Verify the matching base Singulo file is publicly accessible before publishing this addon.
 
-Client results and the unverified Iris shader limitation are in [port validation](development/port-26.1.2.md). Candidate notes are [0.4.0](curseforge/changelog-0.4.0.md).
+Client results and the unverified Iris shader limitation are in [port validation](development/port-26.1.2.md). Candidate notes are [0.4.1](curseforge/changelog-0.4.1.md).
 
 ## Historical 1.21.1 instructions (not the current branch)
 
