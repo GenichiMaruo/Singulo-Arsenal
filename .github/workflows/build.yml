@@ -58,8 +58,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: GenichiMaruo/Singulo
-          ref: a0278978c24ba71eaa477514f53918f9c44f5621
+          ref: 132365c2e35b458a5b313a2836527cd0ae592455
           path: singulo-source
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -79,18 +80,17 @@ jobs:
             fi
           done
           exit 1
-      # Singulo 0.28.0 is not published yet. Pin its candidate source for PR integration.
-      # Switch back to the SHA-256-verified public JAR once the final core is released.
-      - name: Build the pinned Singulo 0.28.0 integration JAR
-        working-directory: singulo-source
+      # Use the exact public CurseForge file 10286256 for runtime integration.
+      - name: Download and verify the published Singulo 0.28.0 JAR
+        env:
+          CORE_URL: https://mediafilez.forgecdn.net/files/10286/256/Singulo-0.28.0-1.21.1N.jar
+          CORE_SHA256: ee7cc05a8b2123580c0b9953d5f96f2b22fcf2d7662838d95f29adad07ee77b6
         run: |
-          bash ./gradlew --no-daemon --max-workers=4 jar
-          jar=build/libs/Singulo-0.28.0-1.21.1N.jar
-          test -s "$jar"
-          git rev-parse HEAD
-          sha256sum "$jar"
-          mkdir -p "$GITHUB_WORKSPACE/build/integration"
-          cp "$jar" "$GITHUB_WORKSPACE/build/integration/"
+          jar="$GITHUB_WORKSPACE/build/integration/Singulo-0.28.0-1.21.1N.jar"
+          mkdir -p "$(dirname "$jar")"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --retry 3 --connect-timeout 20 --max-time 180 --output "$jar" "$CORE_URL"
+          printf '%s  %s\n' "$CORE_SHA256" "$jar" | sha256sum --check --strict
       - name: Validate Singulo material IDs
         env:
           SINGULO_SOURCE: ${{ github.workspace }}/singulo-source
