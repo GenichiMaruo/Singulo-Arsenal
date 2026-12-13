@@ -1,5 +1,9 @@
 # Singulo Arsenal
 
+## 0.4.1 compatibility update
+
+Arsenal 0.4.1 requires Singulo 0.28.x for the same Minecraft version and loader. Use Arsenal 0.4.0 with Singulo 0.27.x.
+
 ## 0.4.0
 
 Minecraft 26.1.2 / NeoForge: use Arsenal 0.4.0 with the matching Singulo 0.27.0 build. The dependency accepts the 0.27.x series.
