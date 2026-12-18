@@ -18,12 +18,12 @@ jobs:
         include:
           - loader: neoforge
             suffix: N
-            core_url: https://mediafilez.forgecdn.net/files/10286/307/Singulo-0.28.0-1.20.1N.jar
-            core_sha256: '0440bf2a33a820f8941bb49f7a01d863749f00d5f37971c6dcec978f818a97fc'
+            core_url: https://edge.forgecdn.net/files/10403/841/Singulo-0.30.0-1.20.1N.jar
+            core_sha256: '0a305f36103708eb89503ca9d6c9cbf8114647bb5a1aef219532661f7bcd89f3'
           - loader: forge
             suffix: F
-            core_url: https://mediafilez.forgecdn.net/files/10286/285/Singulo-0.28.0-1.20.1F.jar
-            core_sha256: 'b24485d876abbae4a82ce7e08c1511b763929315a76d897dfeda9fffbc3fe25b'
+            core_url: https://edge.forgecdn.net/files/10403/831/Singulo-0.30.0-1.20.1F.jar
+            core_sha256: 'f0f322cd5de771153c60df65cd5c193637db5c13b2b83ba8d065f048481ea35e'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: GenichiMaruo/Singulo
-          ref: b039b28cdefcb002d6c2463a695d4c42278858bc
+          ref: 45542e9fda2337eb78c7a25d77e70bed918e65ba
           persist-credentials: false
           path: singulo-source
       - uses: actions/setup-java@v4
@@ -55,14 +55,14 @@ jobs:
             fi
           done
           exit 1
-      # Public CurseForge files: Forge 10286285 and NeoForge 10286307.
-      - name: Download and verify the published Singulo 0.28.0 JAR
+      # Public CurseForge files: Forge 10403831 and NeoForge 10403841.
+      - name: Download and verify the published Singulo 0.30.0 JAR
         env:
           CORE_SUFFIX: ${{ matrix.suffix }}
           CORE_URL: ${{ matrix.core_url }}
           CORE_SHA256: ${{ matrix.core_sha256 }}
         run: |
-          jar="$GITHUB_WORKSPACE/build/integration/Singulo-0.28.0-1.20.1${CORE_SUFFIX}.jar"
+          jar="$GITHUB_WORKSPACE/build/integration/Singulo-0.30.0-1.20.1${CORE_SUFFIX}.jar"
           mkdir -p "$(dirname "$jar")"
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
             --retry 3 --connect-timeout 20 --max-time 180 --output "$jar" "$CORE_URL"
@@ -70,7 +70,7 @@ jobs:
       - name: Build and run all Arsenal GameTests
         env:
           SINGULO_SOURCE: ${{ github.workspace }}/singulo-source
-        run: ./gradlew --no-daemon --max-workers=4 build runGameTestServer -Ploader=${{ matrix.loader }} -PsinguloJar="$GITHUB_WORKSPACE/build/integration/Singulo-0.28.0-1.20.1${{ matrix.suffix }}.jar"
+        run: ./gradlew --no-daemon --max-workers=4 build runGameTestServer -Ploader=${{ matrix.loader }} -PsinguloJar="$GITHUB_WORKSPACE/build/integration/Singulo-0.30.0-1.20.1${{ matrix.suffix }}.jar"
       - name: Test release validation
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Validate release JAR and changelog

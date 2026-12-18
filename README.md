@@ -1,3 +1,5 @@
+> Singulo Arsenal 0.4.2 targets Singulo 0.30.x on Minecraft 1.20.1 (Forge / NeoForge). Arsenal 0.4.1 remains the build for Singulo 0.28.x.
+
 # Singulo Arsenal
 
 ## 0.4.1 compatibility update

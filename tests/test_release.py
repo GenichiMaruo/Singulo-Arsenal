@@ -20,7 +20,7 @@ release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
 
 PROPERTIES = '''mod_name=Singulo-Arsenal
-mod_version=0.2.0
+mod_version=0.4.2
 minecraft_version=1.20.1
 minecraft_version_range=[1.20.1]
 mod_loader_suffix=N
@@ -57,7 +57,7 @@ class ArtifactTests(unittest.TestCase):
     def test_repository_limits_singulo_to_028_series(self):
         props = dict(line.split('=', 1) for line in (ROOT / 'gradle.properties').read_text(encoding='utf-8').splitlines()
                      if line and not line.startswith('#') and '=' in line)
-        self.assertEqual(props['singulo_version_range'], '[0.28.0,0.29.0)')
+        self.assertEqual(props['singulo_version_range'], '[0.30.0,0.31.0)')
 
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -156,7 +156,7 @@ class ArtifactTests(unittest.TestCase):
 
     def test_rejects_unsupported_platform_and_version_paths(self):
         for old, new in [('1.20.1', '1.21.1'),
-                         ('mod_version=0.2.0', 'mod_version=../../0.2.0')]:
+                         ('mod_version=0.4.2', 'mod_version=../../0.2.0')]:
             with self.subTest(new=new):
                 (self.root / 'gradle.properties').write_text(PROPERTIES.replace(old, new), encoding='utf-8')
                 with self.assertRaises(ValueError):
