@@ -1,4 +1,4 @@
 # Singulo Arsenal 0.5.0 (Minecraft 26.1.2 / NeoForge)
 
-- Requires Singulo 1.0.0-rc1 on the same Minecraft version and loader. This build targets RC1 only.
-- If you use Singulo 0.30.x, keep Arsenal 0.4.2.
+- Requires Singulo 1.0.0-rc1. Download the matching build for [NeoForge](https://www.curseforge.com/minecraft/mc-mods/singulo/files/10565206).
+- Keep Singulo 0.30.1 and Arsenal 0.4.2 together in a separate profile.
