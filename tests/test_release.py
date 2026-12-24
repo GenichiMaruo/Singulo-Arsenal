@@ -77,6 +77,17 @@ class ArtifactTests(unittest.TestCase):
     def prepare(self):
         return release.prepare(self.root, self.jars, 'beta')
 
+    def test_rc1_dependency_rejects_stable_and_broader_ranges(self):
+        exact = '[1.0.0-rc1]'
+        (self.root / 'gradle.properties').write_text(PROPERTIES.replace('[0.19.0,)', exact), encoding='utf-8')
+        self.write_jar(METADATA.replace('[0.19.0,)', exact))
+        self.prepare()
+        for other in ('[1.0.0]', '[1.0.0-rc1,)', '[0.30.0,0.31.0)'):
+            with self.subTest(other=other):
+                self.write_jar(METADATA.replace('[0.19.0,)', other))
+                with self.assertRaisesRegex(ValueError, 'dependency metadata: singulo'):
+                    self.prepare()
+
     def test_selects_exact_current_jar_and_hash(self):
         # A stale JAR and a sources JAR must never enter the published file list.
         (self.jars / 'Singulo-Arsenal-0.1.0-1.21.1N.jar').write_bytes(b'stale')
@@ -87,11 +98,11 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(plan['artifact_name'], self.jar.stem)
         self.assertEqual(plan['sha256'], hashlib.sha256(self.jar.read_bytes()).hexdigest())
 
-    def test_repository_limits_singulo_to_028_series(self):
+    def test_repository_requires_exact_singulo_rc1(self):
         properties = dict(line.split('=', 1) for line in
                           (ROOT / 'gradle.properties').read_text(encoding='utf-8').splitlines()
                           if '=' in line and not line.startswith('#'))
-        self.assertEqual(properties['singulo_version_range'], '[0.30.0,0.31.0)')
+        self.assertEqual(properties['singulo_version_range'], '[1.0.0-rc1]')
 
     def test_rejects_accidental_singulo_upper_bound(self):
         self.write_jar(METADATA.replace('[0.19.0,)', '[0.19.0,0.20.0)'))
