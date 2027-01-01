@@ -2,6 +2,11 @@
 
 変更したら、少なくとも `build`（オフライン検査を含む）と GameTest を通してください。見た目を変えたときは実クライアントでの撮影も行います。
 
+## Singulo のパッチ互換性
+
+配布 JAR の依存範囲は同じマイナー系列のパッチ更新を許容します。1.0 系は `[1.0.0,1.1.0-alpha)` とし、1.0.0 の RC と 1.1.0 の alpha・beta・RC は対象外です。範囲内に入る後続パッチの開発版については動作を保証しません。
+CI の本体 JAR と SHA-256 は再現性のため最低対応版に固定し、配布前に対象パッチでも起動を確認します。マイナー更新時や互換性が失われる場合は範囲を再検討してください。
+
 ## オフライン検査
 
 ゲームを起動せずに実行できます。`build` からも自動で呼ばれます。
@@ -62,4 +67,4 @@ python3 tools/prepare_release.py
 
 公開処理の回帰テストは26件、review world準備の3件と合わせてPythonテストは29件です。古い JAR の取り違え、バージョン・依存関係の不一致、テスト資材の混入、変更履歴の欠落、誤った公開先を拒否することを検証します。API 確認が GET のみであること、アップロード時の multipart が正しいこと、失敗時に再送や必須依存の除去を行わないこともモックで確認します。実際の API 設定確認と公開手順は [公開・配布手順](../curseforge.md) を参照してください。
 
-0.2.2 adds a Singulo 0.18 SMES interoperability test: partial charging, exact FE debit, full-charge transfer, blocked output and installed-module retention. This historical test remains in 0.3.0; the current full suite and production metadata require Singulo 0.19.0 or newer without an upper bound. Only 0.19.0 compatibility is verified here; later versions remain unverified.
+0.2.2 adds a Singulo 0.18 SMES interoperability test: partial charging, exact FE debit, full-charge transfer, blocked output and installed-module retention.
