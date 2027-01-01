@@ -1,4 +1,4 @@
-> Arsenal 0.5.3 requires Singulo **1.0.0** for the same Minecraft version and loader. For Singulo 1.0.0-rc3, keep Arsenal 0.5.2. For Singulo 0.30.x, keep Arsenal 0.4.2.
+> Arsenal 0.5.4 accepts Singulo **1.0.x** (starting at 1.0.0) for the same Minecraft version and loader. For Singulo 1.0.0-rc3, keep Arsenal 0.5.2. For Singulo 0.30.x, keep Arsenal 0.4.2.
 
 > Singulo Arsenal 0.4.2 targets Singulo 0.30.x on Minecraft 1.20.1 (Forge / NeoForge). Arsenal 0.4.1 remains the build for Singulo 0.28.x.
 
